@@ -11,10 +11,10 @@ const Drill = {
   open(raw, o = {}) {
     return new Promise(done => {
       const I = wordInfo(raw), { w, ph, A } = I, sil = silentOf(w, ph), prons = pronsOf(w, ph), S0 = A.syl;
-      let steps = [], at = 0, miss = 0, tries = 0, last = null, live = true, won = false, playing = 0;
+      let steps = [], at = 0, miss = 0, tries = 0, last = null, live = true, won = false, passed = false, playing = 0;
       const d = Pan.open(`<div class="pan-h">${rb('close', 'x', 'إغلاق')}<h2>${o.title || 'تدريب على اللفظ'}</h2>${o.count ? `<span class="pill onteal">${o.count}</span>` : ''}</div>
 <div class="scroll pan-b" data-word="${esc(w)}"><div id="drW">${sylRow(A)}</div><p class="dr-m"><span lang="en" dir="ltr">${esc(A.ipa)}</span> · <span class="ar1">${esc(S0.map(s => s.ar).join('-'))}</span></p>${I.ar ? `<p class="dr-m faint">${esc(I.ar)}</p>` : ''}<ol class="pcs" id="drP"></ol><div id="drB" aria-live="polite"></div></div>
-<div class="dock"><div class="trio"><div class="side">${rb('drPlay', 'speaker-high', 'استماع')}استماع</div>${micHTML('تكرار المقطع')}<div class="side">${rb('drSlow', 'waveform', 'ببطء')}ببطء</div></div><div id="drN" class="drn"></div></div>`, { cls: 'teal', onClose() { live = false; done({ ok: won, tries, w }); } });
+<div class="dock"><div class="trio"><div class="side">${rb('drPlay', 'speaker-high', 'استماع')}استماع</div>${micHTML('تكرار المقطع')}<div class="side">${rb('drSlow', 'waveform', 'ببطء')}ببطء</div></div><div id="drN" class="drn"></div></div>`, { cls: 'teal', onClose() { live = false; done({ ok: won, tries, w, quit: !won && !passed }); } });
       const box = $('#drB', d), mb = $('.mic', d), nx = $('#drN', d), pcs = $('#drP', d);
 
       // ---- the pieces: the hard syllable alone, then growing from the start; one-syllable words grow sound by sound
@@ -135,7 +135,7 @@ const Drill = {
       Object.assign(Act, {
         mic, drPlay: () => play(false), drSlow: () => play(true), drNext: () => Pan.close(),
         async drMe() { if (!last || !last.x) return; await play(false); await sleep(200); if (live) Snd.mine(last.x, 16000); },
-        drSkip() { if (steps[at].whole) { SRS.hard(w, o.issue ? [o.issue.key] : ['word']); Pan.close(); return; } forward(''); }
+        drSkip() { if (steps[at].whole) { SRS.hard(w, o.issue ? [o.issue.key] : ['word']); passed = true; Pan.close(); return; } forward(''); }
       });
       if (o.issue) SRS.hard(w, [o.issue.key]);
       begin(o.issue || null);
@@ -148,3 +148,6 @@ const Drill = {
     });
   }
 };
+
+/* several words one after the other. → how many were said right, or null when the learner left */
+async function drillAll(list) { if (!S.mic) await new Promise(ok => MicCheck.open(ok, ok)); if (!S.mic) return null; let n = 0; for (let i = 0; i < list.length; i++) { const r = await Drill.open(list[i], { count: `${i + 1} من ${list.length}`, last: i + 1 < list.length ? 'الكلمة التالية' : 'تم' }); if (r.quit) return null; if (r.ok) { n++; Log.xp(3, 'speak'); } } return n; }

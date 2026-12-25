@@ -26,20 +26,21 @@ async function playCard(c, slow) { if (!c) return; const b = $(`[data-a="${slow 
 
 /* ---- full panel over the screen */
 const Pan = {
-  on: null, tm: 0, mute: false, base: null,                                                       // base: what the phone's back button does when no panel is open
+  on: null, tm: 0, mute: false,
   open(html, o = {}) {
-    this.close(true); clearTimeout(this.tm); const d = document.createElement('div'); d.className = 'pan ' + (o.cls || ''); d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.innerHTML = html; $('.app').append(d); this.on = { d, cb: o.onClose };
+    this.close(true); clearTimeout(this.tm); const d = document.createElement('div'); d.className = 'pan ' + (o.cls || ''); d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.innerHTML = html; root.append(d); this.on = { d, cb: o.onClose, mic: Act.mic };                       // the page's own microphone button works again afterwards
     this.push('pan'); return d;
   },
   push(k) { try { if (!(history.state && history.state[k])) history.pushState({ ...history.state, [k]: 1 }, ''); } catch { /* no history */ } },
   close(quiet) {
-    const p = this.on; if (!p) return; this.on = null; Voice.stop(); Mic.stop(); p.d.remove(); if (p.cb) p.cb(); if (quiet) return;
+    const p = this.on; if (!p) return; this.on = null; Voice.stop(); Mic.stop(); p.d.remove(); Act.mic = p.mic; if (p.cb) p.cb(); if (quiet) return;
     clearTimeout(this.tm); this.tm = setTimeout(() => { if (!this.on && history.state && history.state.pan) { this.mute = true; history.back(); } }, 350);   // the next panel often opens at once and takes over this step
   }
 };
-addEventListener('popstate', () => { if (Pan.mute) { Pan.mute = false; if (Pan.on) Pan.push('pan'); return; } if (Pan.on) Pan.close(true); else if (Pan.base && !(history.state && history.state.talk)) { const f = Pan.base; Pan.base = null; f(); } });
+addEventListener('popstate', () => { if (Pan.mute) { Pan.mute = false; if (Pan.on) Pan.push('pan'); return; } if (Pan.on) Pan.close(true); else Nav.render(true); });
 
 /* ---- actions by name */
+const root = document.getElementById('app');
 const Act = {
   play: el => playCard(el.closest('[data-t]'), false), slow: el => playCard(el.closest('[data-t]'), true),
   tr(el) { const c = el.closest('.say,.sam,[data-tr]'); if (!c) return; const on = c.classList.toggle('open'); el.setAttribute('aria-pressed', on); if (on && !$('.ar', c)) { const p = document.createElement('p'); p.className = 'ar'; p.innerHTML = Dict.gloss(c.dataset.t).map(([a, b]) => `${LTR(a)}: ${esc(b || '؟')}`).join(' · '); $('.en', c).after(p); } },
@@ -53,6 +54,7 @@ function sylRow(A, o = {}) { let pos = 0; return `<div class="dr-w ${A.syl.lengt
 Act.syl = el => { const c = el.closest('[data-word]'); if (!c) return; const w = c.dataset.word, s = wordInfo(w).A.syl[+el.dataset.k]; $$('.sy', c).forEach(x => x.classList.toggle('hot', x === el)); Snd.play('af_heart', w, { syl: [s.a, s.b], speed: .72 }).then(() => el.classList.remove('hot')); };
 /* any word: meaning, sound, syllables, training */
 function wordCard(raw) {
-  const I = wordInfo(raw); if (!I.w || !/[a-z]/.test(I.w)) return; const d = Pan.open(`<div class="pan-h">${rb('close', 'x', 'إغلاق')}<h2>بطاقة الكلمة</h2></div><div class="scroll pan-b wc" data-word="${esc(I.w)}"><h2 lang="en">${esc(I.w)}</h2><p class="dr-m">${LTR(I.A.ipa)} · <span class="ar1">${esc(I.A.syl.map(s => s.ar).join('-'))}</span></p><div style="background:var(--teal);border-radius:20px;padding:12px;margin:12px 0">${sylRow(I.A)}</div><p class="ctr" style="font:700 22px/1.6 var(--hf)">${esc(I.ar || 'لا ترجمة لهذه الكلمة في القاموس')}</p><div class="row c" style="margin-top:16px">${bt('wPlay', 'استماع', 'speaker-high', 'soft')}${bt('wSlow', 'ببطء', 'waveform', 'soft')}</div><div style="margin-top:16px">${bt('wGo', 'تدريب على نطقها', 'microphone', 'yel wide')}</div></div>`); void d;
+  const I = wordInfo(raw); if (!I.w || !/[a-z]/.test(I.w)) return; const d = Pan.open(`<div class="pan-h">${rb('close', 'x', 'إغلاق')}<h2>بطاقة الكلمة</h2></div><div class="scroll pan-b wc" data-word="${esc(I.w)}"><h2 lang="en">${esc(I.w)}</h2><p class="dr-m">${LTR(I.A.ipa)} · <span class="ar1">${esc(I.A.syl.map(s => s.ar).join('-'))}</span></p><div style="background:var(--teal);border-radius:20px;padding:12px;margin:12px 0">${sylRow(I.A)}</div><p class="ctr" style="font:700 22px/1.6 var(--hf)">${esc(I.ar || 'لا ترجمة لهذه الكلمة في القاموس')}</p><div class="row c" style="margin-top:16px">${bt('wPlay', 'استماع', 'speaker-high', 'soft')}${bt('wSlow', 'ببطء', 'waveform', 'soft')}</div><div style="margin-top:16px">${bt('wGo', 'تدريب على نطقها', 'microphone', 'yel wide')}</div><div class="row c" style="margin-top:12px">${bt('wFav', S.srs[I.w] ? 'في كلماتي' : 'إضافة إلى كلماتي', S.srs[I.w] ? 'check-circle' : 'bookmark-simple', 'line sm')}<span id="wUk"></span></div></div>`); Snd.has('bf_emma', I.w).then(y => { const e = $('#wUk', d); if (y && e) e.innerHTML = bt('wUk', 'اللفظ البريطاني', 'speaker-high', 'line sm'); }).catch(() => {});
+  Act.wUk = () => Snd.play('bf_emma', I.w); Act.wFav = el => { if (S.srs[I.w]) { delete S.srs[I.w]; Store.save(); } else SRS.hit(I.w, true); el.innerHTML = ic(S.srs[I.w] ? 'check-circle' : 'bookmark-simple') + `<span>${S.srs[I.w] ? 'في كلماتي' : 'إضافة إلى كلماتي'}</span>`; };
   Act.wPlay = () => Voice.say(I.w); Act.wSlow = () => Voice.say(I.w, { slow: true }); Act.wGo = () => { Pan.close(true); Drill.open(I.w, {}); }; Voice.say(I.w);
 }

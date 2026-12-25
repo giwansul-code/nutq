@@ -62,7 +62,7 @@ function createSpoken(G) {
       }
     }
     // the general rules; when the question was about yesterday and no time was said, the sentence is read with "yesterday" at its end
-    const own = /\b(yesterday|ago|last|tomorrow|every|usually|always|now|today|next|tonight)\b/i.test(text), add = ctx.tense === 'past' && !own ? ' yesterday' : '';
+    const own = /\b(yesterday|ago|last|tomorrow|every|usually|always|now|today|next|tonight|yet|already|ever|never|just|at all|since|so far)\b/i.test(text), add = ctx.tense === 'past' && !own ? ' yesterday' : '';
     const body = text.replace(/[.!?]\s*$/, ''), tail = text.slice(body.length) || '.', run = add ? body.split(/(?<=[.!?])\s+/).length > 1 ? null : body + add + tail : text;
     const base = run ? G.check(run).filter(x => x.to <= body.length + (add ? 0 : tail.length)) : byPart(text, add);
     const SKIP = { 'have a work': 1 };

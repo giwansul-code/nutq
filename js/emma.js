@@ -1,6 +1,8 @@
 /* إيما والمقهى — the scene is one SVG: her mouth follows the sound, she blinks, and the cup steams. */
 const Emma = (() => {
-  const wide = () => `<svg class="em" viewBox="0 0 400 230" preserveAspectRatio="xMidYMax slice" role="img" aria-label="إيما في المقهى">
+  const F = 'af', LOOK = { Mia: ['#1E2A4A', '#0F1730', '#3FA45B', '#4A3B7C'], Emma: ['#D9A441', '#A8741F', '#1C6FD1', '#7A4A5E'], 'Dr. Clark': ['#3A3A3A', '#1E1E1E', '#F4F7F7', '#2E7D8C'], Alice: ['#B5532A', '#7E3216', '#1F3A5F', '#6B4A2F'], Nova: ['#22160F', '#120B07', '#FFC93C', '#2F6A66'], 'Mrs. Lee': ['#1A1A1A', '#0C0C0C', '#8A4FA3', '#5B6B3A'], 'Ms. Grant': ['#5A5A5A', '#3C3C3C', '#22304A', '#3E5166'], Rachel: ['#8C4A2A', '#5F2E16', '#1F8A46', '#475A6E'], Leo: ['#6B3520', '#4E2412', '#FFC93C', '#0E7480'], Ben: ['#D9A441', '#A8741F', '#1C6FD1', '#5B6B3A'], Sam: ['#22160F', '#120B07', '#E5352C', '#33475B'], Harry: ['#B5532A', '#7E3216', '#1F8A46', '#4C7A99'], Mark: ['#3A3A3A', '#1E1E1E', '#1C6FD1', '#5D5470'], Daniel: ['#5A5A5A', '#3C3C3C', '#8A4FA3', '#7A5236'] }; void F;
+  const MAN = new Set(['Leo', 'Ben', 'Sam', 'Harry', 'Mark', 'Daniel']);
+  const cafe = () => `<svg class="em" viewBox="0 0 400 230" preserveAspectRatio="xMidYMax slice" role="img" aria-label="إيما في المقهى">
 <defs><linearGradient id="eW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B5C66"/><stop offset="1" stop-color="#0E7480"/></linearGradient><linearGradient id="eS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFE9F2"/><stop offset=".62" stop-color="#FFE9C4"/><stop offset="1" stop-color="#FFD48A"/></linearGradient><linearGradient id="eH" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7A3E22"/><stop offset="1" stop-color="#4E2412"/></linearGradient><radialGradient id="eL"><stop offset="0" stop-color="#FFE9A8" stop-opacity=".75"/><stop offset="1" stop-color="#FFE9A8" stop-opacity="0"/></radialGradient><clipPath id="eC"><path d="M24 196V84a56 56 0 0 1 112 0v112Z"/></clipPath></defs>
 <rect width="400" height="230" fill="url(#eW)"/>
 <g clip-path="url(#eC)"><rect x="24" y="28" width="112" height="170" fill="url(#eS)"/><circle cx="104" cy="82" r="13" fill="#FFF6DC"/><path d="M24 158l16-26 12 14 14-34 18 30 12-14 18 22 22-10v60H24Z" fill="#6FA8A0" opacity=".55"/><path d="M24 172h112v30H24Z" fill="#3F7F78" opacity=".6"/><path d="M46 172v-32h12v32M66 172v-44h16v44M92 172v-26h12v26" fill="#2F6A66" opacity=".55"/></g>
@@ -21,6 +23,16 @@ const Emma = (() => {
 <path d="M0 208h400v22H0Z" fill="#7B4325"/><path d="M0 206h400v7H0Z" fill="#A65F37"/>
 <g><path d="M300 180h40c0 20-7 28-20 28s-20-8-20-28Z" fill="#FFF6E6"/><path d="M339 185c12-2 14 14-2 14" fill="none" stroke="#FFF6E6" stroke-width="4.5"/><path d="M300 180h40v4h-40Z" fill="#5E2E17"/><ellipse cx="320" cy="209" rx="28" ry="3.4" fill="#F1DEC2"/><g class="em-st" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"><path d="M313 172c-5-7 5-10 0-18"/><path d="M326 172c-5-7 5-10 0-18"/></g></g>
 </svg>`;
+
+  // the other partners: same drawing with their own hair, clothes and room
+  function wide(D) {
+    let s = cafe(); if (!D || D.v === 'af_bella' && D.who === 'Emma') return s; const [h1, h2, top, wall] = LOOK[D.who] || LOOK.Mia, man = MAN.has(D.who);
+    s = s.replace('إيما في المقهى', esc(D.whoAr)).replace('stop-color="#7A3E22"', `stop-color="${h1}"`).replace('stop-color="#4E2412"', `stop-color="${h2}"`).replace('stop-color="#0B5C66"', `stop-color="${wall}"`).replace('stop-color="#0E7480"', `stop-color="${wall}"`).replace(' fill="#E5352C"/><path d="M176 172', ` fill="${top}"/><path d="M176 172`).replace('stroke="#C3211F" stroke-width="5"', 'stroke="#000" stroke-opacity=".18" stroke-width="5"');
+    s = s.replace(/<g><path d="M296 82h92"[\s\S]*?<\/g>\n/, `<g opacity=".9"><rect x="292" y="52" width="92" height="92" rx="20" fill="#fff" fill-opacity=".14"/><svg x="308" y="68" width="60" height="60" viewBox="0 0 256 256"><path d="${ICONS[D.ic] || ICONS.chats}" fill="#FFC93C"/></svg></g>\n`);
+    if (D.ic !== 'coffee') s = s.replace(/<g><path d="M300 180h40[\s\S]*?<\/g><\/g>/, '');
+    if (man) s = s.replace(/ <path d="M158 92c-10 34[^>]*\/>\n/, '').replace(/<path d="M160 100c-4-40[^>]*\/><path d="M176 78[^>]*\/><circle cx="161"[^>]*\/><circle cx="239"[^>]*\/>/, '<path d="M161 96c-7-36 10-60 40-60 29 0 45 22 38 60-3-11-7-19-12-24-16 5-40 5-54-1-5 6-9 14-12 25Z" fill="url(#eH)"/>').replace('class="em-br"', 'class="em-br" style="stroke-width:5"');
+    return s;
+  }
   const head = () => `<svg class="em-face" viewBox="146 30 108 108" aria-hidden="true"><circle cx="200" cy="84" r="54" fill="#FFC93C"/><g><path d="M158 92c-6 20-8 40-6 50h96c2-10 0-30-6-50Z" fill="#5E2E17"/><path d="M162 88c0-30 16-46 38-46s38 16 38 46c0 38-16 66-38 66s-38-28-38-66Z" fill="#F7D3B5"/><circle cx="184.6" cy="102.6" r="4.6" fill="#3B2314"/><circle cx="215.4" cy="102.6" r="4.6" fill="#3B2314"/><path d="M174 88c5-4 13-5 18-2M208 86c5-3 13-2 18 2" stroke="#5E2E17" stroke-width="3.2" fill="none" stroke-linecap="round"/><path d="M187 122c8 8 18 8 26 0" stroke="#B9433B" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M160 100c-4-40 12-66 42-66 28 0 44 22 40 64-4-16-12-26-20-32-10 10-34 14-46 12-8 5-13 12-16 22Z" fill="#6B3520"/></g></svg>`;
   return { wide, head };
 })();

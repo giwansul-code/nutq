@@ -268,10 +268,11 @@ function createGrammar(o) {
         if (/^[a-z]/.test(t.x) && (DAY.has(a) || DAYS.has(a) || MON.has(a) || COUNTRY[a] && a !== 'turkey' && a !== 'china')) { put(i, i, COUNTRY[a] || cap(a), 'capital', 'أسماء الأيام والأشهر والدول واللغات تبدأ بحرف كبير.'); continue; }
         if (!known(a) && !/^[A-Z]/.test(t.x) || (!known(a) && sent)) { const r = a.length > 2 && !/-/.test(a) ? spell(a) : null; if (r) put(i, i, sent ? cap(r) : r, 'spelling', `تهجئة: ربما قصدت ${r}.`, 1); else if (!/[-']/.test(a) && a.length > 2 && !sent) put(i, i, t.x, 'unknown', 'لا أعرف هذه الكلمة. يلزم التأكد من تهجئتها.', 1); }
       }
-      const last = text.trimEnd(); if (last && !/[.!?…"')]$/.test(last) && n > 2) out.push({ from: last.length, to: last.length, wrong: '', right: '.', id: 'punct', ar: 'تنتهي الجملة بنقطة أو علامة استفهام.', soft: true });
+      const last = text.trimEnd(); if (last && !/[.!?…"')]$/.test(last) && n > 2 && !/(?:^|[.!?,]\s*|\n\s*)[A-Z][a-z]+(?: [A-Z][a-z]+)?$/.test(last)) out.push({ from: last.length, to: last.length, wrong: '', right: '.', id: 'punct', ar: 'تنتهي الجملة بنقطة أو علامة استفهام.', soft: true });
       for (const m of text.matchAll(/ +([,.!?;:])/g)) out.push({ from: m.index, to: m.index + m[0].length, wrong: m[0], right: m[1], id: 'space', ar: 'لا نترك فراغاً قبل علامة الترقيم.', soft: true });
     }
-    return out.sort((x, y) => x.from - y.from || x.to - y.to);
+    const LK = [...text.matchAll(/\b(?:what|who|how)(?:['’]s|['’]re| is| are| was| were) (?:he|she|it|they|[a-z]+ [a-z]+) (like)\b/gi)].map(m => m.index + m[0].length - 4);   // What's he like?
+    return out.filter(x => !(x.wrong.toLowerCase() === 'like' && LK.includes(x.from))).sort((x, y) => x.from - y.from || x.to - y.to);
   }
   const AB = 'abcdefghijklmnopqrstuvwxyz';
   function spell(x) { // nearest known word within one edit (two for long words), most frequent first
