@@ -23,7 +23,7 @@ function Steps(L, F) {
   Act.stGo = el => show(+el.dataset.i); Act.stNext = () => next(); show(0);
 }
 function lessonEnd(L, s) {
-  const nx = Path.next(), N = nx && lget(nx); Snd.fx('great'); cheer(34); const n = stars(s);
+  const nx = Path.after(L.id), N = nx && lget(nx); Snd.fx('great'); cheer(34); const n = stars(s);
   root.innerHTML = `<div class="scroll end ctr"><div class="end-i">${ic(L.x.ic || KIND[L.k][2])}</div><h1>${s >= 85 ? 'ممتاز!' : s >= 60 ? 'عمل جيد!' : 'بداية جيدة!'}</h1><div class="stars" aria-label="${n} من 3">${[1, 2, 3].map(k => ic('star', k <= n ? 'on' : '')).join('')}</div><p>انتهى درس <b>${esc(nameOf(L).ar)}</b></p><div class="nums"><div><b>${s}%</b>من أول محاولة</div><div><b>${Math.round(Log.day().xp)}</b>نقاط اليوم</div><div><b>${Log.streak()}</b>أيام متتالية</div></div></div><div class="dock"><div style="display:grid;gap:10px">${N ? bt('leNext', `التالي: ${esc(nameOf(N).ar)}`, 'caret-left', 'yel wide') : ''}<div class="row nw">${bt('leAgain', 'إعادة', 'arrow-counter-clockwise', 'soft sm grow')}${bt('goHome', 'الرئيسية', 'house', 'soft sm grow')}</div></div></div>`;
   Act.leNext = () => Nav.swap(openOf(nx)); Act.leAgain = () => Nav.render();
 }

@@ -2,7 +2,9 @@
 const FILLER = /^(um|uh|uhm|umm|er|erm|ah|hmm|mm|mhm)$/;
 const Caps = { m: new Map(), async load() { const c = await Files.json('data/caps.json'); for (const x of c.names) this.m.set(x.toLowerCase(), x); for (const x of c.places) this.m.set(x.toLowerCase(), x); this.names = new Set(c.names.map(x => x.toLowerCase())); this.places = new Set(c.places.map(x => x.toLowerCase())); } };
 /* what was heard → a tidy sentence: no um, no doubled words, capitals and a full stop */
+const ENGR = [[/^well (?=(check|inspect|replace|repair|install|submit|finish|send|move|test|need|add|have)\b)/i, "we'll "], [/\bducks\b/g, 'ducts'], [/\bduck\b/g, 'duct'], [/\bair flow\b/g, 'airflow'], [/\bstand by (?=(chiller|pump|generator|boiler|unit|fan)s?\b)/g, 'standby '], [/\b(the|a|our|your) form and\b/g, '$1 foreman'], [/\bman hole(s?)\b/g, 'manhole$1'], [/\blog book\b/g, 'logbook'], [/\bdown time\b/g, 'downtime']]; // sound the same: in the engineer's conversations only one of them makes sense
 function tidy(t, o = {}) {
+  if (tidy.eng) for (const [a, b] of ENGR) t = t.replace(a, b);
   let w = t.trim().replace(/[’‘]/g, "'").split(/\s+/).filter(Boolean).filter(x => !FILLER.test(x.toLowerCase()));
   w = w.filter((x, i) => !i || x.toLowerCase() !== w[i - 1].toLowerCase() || /^(very|really|so|had|that|bye)$/i.test(x));
   w = w.map(x => { const k = x.toLowerCase().replace(/[^a-z']/g, ''), b = k.replace(/'s$/, ''); if (/^i('|$)/.test(k)) return x.replace(/^i/, 'I'); const c = Caps.m.get(k) || Caps.m.get(b); return c && !(Caps.names.has(b) && Dict.inDict(b) && !o.names) ? x.toLowerCase().replace(b, c) : x; });
@@ -27,7 +29,7 @@ const Talk = (() => {
   const GONE = {}, alive = my => { if (my !== run) throw GONE; };
   const save = () => { S.talk = S.talk || {}; S.talk[D.id] = st; Store.save(); };
   let ALL = []; async function load() { if (!ALL.length) ALL = await Files.json('data/scenes.json'); return ALL; }
-  const biasOf = t => { const b = {}; for (const w of (t.bias || '').split(' ')) b[w] = 1.1; for (const h of t.help) for (const w of toWords(h[0])) b[w] = Math.max(b[w] || 0, 1.1); if (t.names) for (const n of Caps.names) b[n] = 3; if (t.places) for (const n of Caps.places) for (const w of n.split(' ')) b[w] = 2.4; return b; };
+  const biasOf = t => { const b = {}; for (const w of (t.bias || '').split(' ')) b[w] = 1.1; for (const h of t.help) for (const w of toWords(h[0])) b[w] = Math.max(b[w] || 0, 1.1); for (const w of D.key || []) b[w] = 4.5; if (t.names) for (const n of Caps.names) b[n] = 3; if (t.places) for (const n of Caps.places) for (const w of n.split(' ')) b[w] = 2.4; return b; };
 
   // ---- the screen
   function frame(root) {
@@ -133,7 +135,7 @@ const Talk = (() => {
       st.done = today(); st.end = Date.now(); save(); Log.done('scene-' + D.id, Math.round(100 * st.good / D.t.length), 'speak', 20); End.open(D, st);
     } catch (x) { if (x !== GONE) { console.error(x); Mic.log.push([0, 'talk', String(x && x.stack || x).slice(0, 300)]); if (my === run && dock) setDock(`${msg('bad', 'حدث خلل غير متوقع', 'التقدّم محفوظ. إعادة فتح المحادثة تكمل من السؤال نفسه.')}${bt('tkAgain', 'متابعة', 'arrow-counter-clockwise', 'yel wide')}`); Act.tkAgain = () => open(box, D.id); } }
   }
-  async function open(root, id, fresh) { await load(); D = ALL.find(x => x.id === id) || ALL[0]; P = P || createSpoken(Dict.G); const s = S.talk && S.talk[D.id]; st = !fresh && s && !s.done ? s : { i: 0, good: 0, log: [], fix: [], words: [], t0: Date.now() }; save(); frame(root); const my = ++run; Engine.start().catch(() => {}); play(my); }
+  async function open(root, id, fresh) { await load(); D = ALL.find(x => x.id === id) || ALL[0]; tidy.eng = !!D.f; P = P || createSpoken(Dict.G); const s = S.talk && S.talk[D.id]; st = !fresh && s && !s.done ? s : { i: 0, good: 0, log: [], fix: [], words: [], t0: Date.now() }; save(); frame(root); const my = ++run; Engine.start().catch(() => {}); play(my); }
   function stop() { run++; Voice.stop(); Mic.stop(); }
   return { open, stop, load, old, get all() { return ALL; }, saved(id) { const s = S.talk && S.talk[id]; return s && !s.done && s.i > 0 ? s.i : 0; } };
 })();

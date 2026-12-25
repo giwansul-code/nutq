@@ -12,8 +12,9 @@ async function grab(url, on) { // download with progress, remembered by the brow
 }
 async function tidyUp(urls) { try { const c = await caches.open(VER); for (const r of await c.keys()) if (!urls.includes(r.url)) await c.delete(r); } catch { /* nothing kept */ } }   // engine files of an earlier version
 async function gunzip(buf) { const u = new Uint8Array(buf); if (!(u[0] === 31 && u[1] === 139)) return buf; if (typeof DecompressionStream === 'undefined') throw new Error('old browser'); return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }
+let ENG = []; // engineering words the listener's own list does not have
 async function sounds() { // word → its sounds, common words first
-  const L = await (await fetch('../data/lexicon.json' + MARK)).json(), of = new Map([...L.ab].map((c, i) => [c, L.ph[i]])), M = new Map(), un = s => [...s].map(c => of.get(c)); for (const l of L.w.split('\n')) { const [w, p] = l.split(' '); if (/^[a-z']+$/.test(w)) M.set(w, [un(p)]); } for (const w in L.alt) if (M.has(w)) for (const a of L.alt[w].split(' ')) M.get(w).push(un(a));
+  const L = await (await fetch('../data/lexicon.json' + MARK)).json(), of = new Map([...L.ab].map((c, i) => [c, L.ph[i]])), M = new Map(); ENG = L.eng || []; const un = s => [...s].map(c => of.get(c)); for (const l of L.w.split('\n')) { const [w, p] = l.split(' '); if (/^[a-z']+$/.test(w)) M.set(w, [un(p)]); } for (const w in L.alt) if (M.has(w)) for (const a of L.alt[w].split(' ')) M.get(w).push(un(a));
   for (const [w, p] of Object.entries({ a: 'AH0', the: 'DH AH0', to: 'T AH0', and: 'AH0 N D', of: 'AH0 V', for: 'F ER0', at: 'AH0 T', can: 'K AH0 N', from: 'F R AH0 M' })) if (M.has(w)) M.get(w).push(p.split(' ')); return M;
 }
 async function init(m) {
@@ -23,7 +24,7 @@ async function init(m) {
   // pairs of words that often go together: helps to hear, too weak to hide a grammar mistake
   const W = CF.words, rank = new Map(W.map((w, i) => [w, i])), pairs = new Map(); for (const [a, b, c] of CF.big) for (let i = 0, k = 0; i < b.length; i++) { k += b[i]; pairs.set(a * 40000 + k, -c[i] / 10); }
   const bigram = (v, w, p) => { const b = rank.get(w); if (b == null) return p; const a = v === '<s>' ? -1 : rank.get(v), d = a == null ? undefined : pairs.get(a * 40000 + b), u = -CF.uni[b] / 10; return d == null ? u - .9 : Math.max(d, u - .9); };
-  ear = createEar({ tokens: CF.tokens, words: W, extra: CF.extra, phones: CF.phones, lmw: .3, ins: .6, bigram }); judge = createJudge(ear, CF.th); if (lex) mend = createMend(ear, lex, (a, w) => bigram(a, w, -11)); await run(new Float32Array(16000)); return { get: Math.round(t1 - t0), open: Math.round(t2 - t1), first: Math.round(performance.now() - t2) };
+  ear = createEar({ tokens: CF.tokens, words: W, extra: [...CF.extra, ...ENG], phones: CF.phones, lmw: .3, ins: .6, bigram }); judge = createJudge(ear, CF.th); if (lex) mend = createMend(ear, lex, (a, w) => bigram(a, w, -11)); await run(new Float32Array(16000)); return { get: Math.round(t1 - t0), open: Math.round(t2 - t1), first: Math.round(performance.now() - t2) };
 }
 async function run(x) { const f = ear.feat(ear.even(x)), r = await ses.run({ audio_signal: new ort.Tensor('float32', f.d, [1, 80, f.T]), length: new ort.Tensor('int64', BigInt64Array.of(BigInt(f.T)), [1]) }), L = r.logprobs, P = r.phones; return { lp: L.data, T: L.dims[1], e: P ? ear.phones(P.data, P.dims[1]) : null }; }
 let chain = Promise.resolve();
