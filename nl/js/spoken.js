@@ -1,0 +1,13 @@
+/* قواعد الكلام بالهولندية — the general rules plus what the question was about; every mistake has a hint that does not give the answer away. */
+function createSpoken(G) {
+  'use strict';
+  const HINT = { agree: 'الفاعل والفعل لا يتوافقان. ما تصريف الفعل مع هذا الفاعل؟', v2: 'أين مكان الفعل حين تبدأ الجملة بكلمة زمن؟', sub: 'أين يذهب الفعل بعد omdat وals وdat؟', end: 'أحد الفعلين يذهب إلى آخر الجملة.', te: 'هناك كلمة زائدة قبل المصدر.', modal: 'الفعل الثاني يأتي بصيغة المصدر.', aux: 'هل نقول heb أم ben مع هذا الفعل؟', sep: 'هذا الفعل ينفصل إلى جزأين.', be: 'الجملة ينقصها فعل.', past: 'الحديث عن وقت مضى. ما صيغة هذا الفعل في الماضي؟', form: 'صيغة هذه الكلمة غير صحيحة.', art: 'هل هذا الاسم من نوع de أم het؟', adj: 'هل نضيف e إلى الصفة هنا؟', geen: 'كيف ننفي اسماً: niet أم geen؟', have: 'هل نستعمل هنا hebben أم zijn؟', plural: 'العدد أكثر من واحد. ما جمع هذا الاسم؟', comp: 'كيف نبني صيغة المقارنة؟', pron: 'أي ضمير نستعمل هنا؟', prep: 'حرف الجر هنا غير مناسب أو ناقص.', art0: 'كلمة صغيرة ناقصة قبل الاسم.', omte: 'بعد om كلمة صغيرة قبل المصدر.', very: 'كيف نقول «جداً» قبل الصفة؟', twice: 'هناك كلمة زائدة.', ask: 'أين مكان الفعل في السؤال؟', adv: 'الفعل يأتي قبل هذه الكلمة وليس بعدها.', few: 'هل هذا الاسم يُعدّ؟', spell: 'الكلمة قريبة من كلمة أخرى.' };
+  const low1 = s => s[0].toLowerCase() + s.slice(1), clean = L => L.filter(x => x.id !== 'unknown' && x.id !== 'cap' && x.id !== 'spell' && !x.soft);
+  const base = text => text.split(/(?<=[.!?])\s+/); void base; void low1;
+  function check(text, ctx = {}) { return clean(G.check(text, { tense: ctx.tense })); }
+  const fix = (text, is, ctx) => { let r = '', p = 0; for (const x of is) { if (x.from < p) continue; r += text.slice(p, x.from) + x.right; p = x.to; } r = (r + text.slice(p)).replace(/\s+/g, ' ').replace(/ ([.,!?])/g, '$1').trim(); for (let k = 0; k < 4; k++) { const m = check(r, ctx || {}); if (!m.length) break; const y = G.fix(r, m, {}); if (y === r) break; r = y; } return r[0] ? r[0].toUpperCase() + r.slice(1) : r; };
+  // not wrong, but there is a kinder way to say it
+  function better(text, ctx = {}) { if (ctx.polite) { const m = /\b(ik wil|geef me|geef mij|ik moet)\b/i.exec(text); if (m) return { wrong: m[0], right: /geef/i.test(m[0]) ? 'Mag ik' : 'Ik wil graag', ar: 'الجملة مفهومة، لكن الألطف عند الطلب: Ik wil graag … أو Mag ik … alstublieft?' }; if (!/\b(alstublieft|alsjeblieft|graag|dank|mag ik|bedankt|kunt u|zou)\b/i.test(text) && !/^(nee|ja)\b/i.test(text)) return { wrong: '', right: 'alstublieft', ar: 'كلمة alstublieft تجعل الطلب ألطف.' }; } return null; }
+  return { check, fix, better, hint: x => HINT[x.id] || 'هنا كلمة تحتاج إلى تصحيح.' };
+}
+if (typeof module !== 'undefined') module.exports = { createSpoken };

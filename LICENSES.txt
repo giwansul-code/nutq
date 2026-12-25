@@ -221,7 +221,15 @@ These three files are shared under the same licence, https://creativecommons.org
 
 ==============================================================================
 
-Apache License 2.0 (for parts 5 and 6)
+8. Dutch section — nl/
+Speech model nl/model/ear.onnx.gz: vosk-model-small-nl 0.22, Alpha Cephei, https://alphacephei.com/vosk/models, Apache License 2.0 (text below). Changed for this page: converted to ONNX and quantised with tools of the k2-fsa / sherpa-onnx project (Apache License 2.0).
+Word list with sounds and word pairs in nl/model/ear.json.gz: from the same model and from wordfreq (see 7), shared under CC BY-SA 4.0. nl/data/lexicon.json: wordfreq, CC BY-SA 4.0.
+Recorded voices nl/audio/: computer generated with Piper voices (https://github.com/OHF-Voice/piper1-gpl) and Supertonic (https://github.com/supertone-inc/supertonic, model under OpenRAIL-M).
+Pronunciations: eSpeak NG, https://github.com/espeak-ng/espeak-ng, with corrections made here.
+
+==============================================================================
+
+Apache License 2.0 (for parts 5, 6 and 8)
 
 Apache License
                            Version 2.0, January 2004
