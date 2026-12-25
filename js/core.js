@@ -21,13 +21,25 @@ const Files = (() => {
 
 /* الحالة المحفوظة */
 const FRESH = () => ({ v: 1, at: 0, born: today(), lv: 'a1', placed: null, goal: 15, days: {}, done: {}, sk: { listen: 0, speak: 0, read: 0, write: 0, gram: 0, und: 0 }, srs: {}, hard: {}, mist: [], tests: [], stars: [], xp: 0, plan: null, set: { tr: false, im: false, accent: 'us', strict: 0, slow: .7, theme: 'auto', fx: true } });
-const KEY = 'nutq-2'; let S = FRESH();
+let S = FRESH();
+/* الأشخاص — several people on one phone, each with their own progress. The first person ('0') keeps the place used before names existed. */
+const Users = {
+  cur: '0', list: [],
+  key(id = this.cur) { return id === '0' ? 'nutq-2' : 'nutq-2-u' + id; }, draft(id = this.cur) { return id === '0' ? 'nutq-draft-' : 'nutq-draft-u' + id + '-'; },
+  load() { try { const j = JSON.parse(localStorage.getItem('nutq-users') || 'null'); if (j && Array.isArray(j.list) && j.list.length) { this.list = j.list.map(u => ({ id: String(u.id), n: this.clean(u.n) })); this.cur = this.list.some(u => u.id === j.cur) ? j.cur : this.list[0].id; } } catch { /* storage closed */ } },
+  put() { try { localStorage.setItem('nutq-users', JSON.stringify({ cur: this.cur, list: this.list })); } catch { /* storage closed */ } },
+  clean: n => String(n || '').replace(/[<>&"]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20), get me() { return this.list.find(u => u.id === this.cur) || { id: this.cur, n: '' }; },
+  peek(id) { if (id === this.cur) return S; try { return { ...FRESH(), ...Store.safe(JSON.parse(localStorage.getItem(this.key(id)) || '{}')) }; } catch { return FRESH(); } },
+  to(id) { if (id === this.cur) return; if (S.at) Store.flush(); clearTimeout(Store.t); this.cur = id; this.put(); S = FRESH(); Store.load(); },
+  add(n) { const mic = S.mic; let id = '0'; if (this.list.length) { id = String(Math.max(...this.list.map(u => +u.id || 0)) + 1); this.list.push({ id, n }); this.to(id); if (mic) { S.mic = mic; Store.flush(); } } else { this.list.push({ id, n }); this.put(); } },
+  drop(id) { if (this.list.length < 2) return; if (id === this.cur) this.to(this.list.find(u => u.id !== id).id); this.list = this.list.filter(u => u.id !== id); this.put(); try { localStorage.removeItem(this.key(id)); const d = this.draft(id); for (const k of Object.keys(localStorage)) if (id === '0' ? /^nutq-draft-(?!u\d)/.test(k) : k.startsWith(d)) localStorage.removeItem(k); } catch { /* storage closed */ } }
+};
 const Store = {
-  load() { try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.v === 1) S = this.merge(j); } catch { /* storage closed */ } },
+  load() { try { const j = JSON.parse(localStorage.getItem(Users.key()) || 'null'); if (j && j.v === 1) S = this.merge(j); } catch { /* storage closed */ } },
   safe(x) { return typeof x === 'string' ? x.replace(/[<>]/g, '') : Array.isArray(x) ? x.map(y => this.safe(y)) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [this.safe(k), this.safe(v)])) : x; },   // progress can come from a pasted code: text only
   merge(j) { const f = FRESH(); j = this.safe(j); return { ...f, ...j, sk: { ...f.sk, ...j.sk }, set: { ...f.set, ...j.set } }; },
   save() { S.at = Date.now(); clearTimeout(this.t); this.t = setTimeout(() => this.flush(), 350); },
-  flush() { clearTimeout(this.t); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage closed */ } Cloud.push(); }
+  flush() { clearTimeout(this.t); try { localStorage.setItem(Users.key(), JSON.stringify(S)); } catch { /* storage closed */ } Cloud.push(); }
 };
 addEventListener('pagehide', () => { if (S.at) Store.flush(); });
 
