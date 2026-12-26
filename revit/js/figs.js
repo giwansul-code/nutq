@@ -15,7 +15,6 @@
     return plan('01', s3 + br + big + dots(stage === 1 ? ['P1', 'P2', 'P3', 'P4'] : stage === 2 ? ['P2'] : ['P5', 'P4'], stage !== 2) + tg, 'First floor with the supply duct', crop);
   };
   const lv = (y, n, e) => `<path class="lv" d="M10 ${y}H330"/><circle class="lvh" cx="342" cy="${y}" r="7"/>${T(356, y - 5, n, 'b', 'start')}${T(356, y + 13, e, 'm', 'start')}`;
-  window.HERO = () => plan('01', `<path class="d100" d="M${pt('P5')}L${pt('P2')}L${pt('P3')}L${pt('P4')}"/><path class="d125" d="M${pt('P1')}L${pt('P2')}"/>`, 'First floor of the practice house with a supply duct');
   const table = r => `<table class="tb">${r.map((x, i) => `<tr>${x.map(c => i ? `<td${/[\u0600-\u06ff]/.test(c) ? ' lang="ar" dir="rtl"' : ''}>${c}</td>` : `<th>${c}</th>`).join('')}</tr>`).join('')}</table>`;
   window.FIG = {
     ui: () => {

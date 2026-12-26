@@ -13,17 +13,17 @@
   const check = (k, body, c = '') => `<label class="ck ${c}"><input type="checkbox" data-k="${k}" ${S.chk[k] ? 'checked' : ''}><span>${body}</span></label>`;
 
   const home = () => {
-    const next = IDS.find(i => !S.done[i]) || IDS[0], n = IDS.filter(i => S.done[i]).length; let c = 0;
-    return `<section class="top"><div><h1>${GOAL.en}</h1>${ar(GOAL.ar)}${nl(GOAL.nl)}
-      <a class="bt" href="#/${next}">${S.last || n ? 'Continue' : 'Start'}: ${LESSONS[next].t[0]}</a><p class="dim">${n} of ${IDS.length} available lessons finished</p></div><div class="hero">${HERO()}</div></section>
-      <section>${h2('What you will have at the end', 'ما ستملكه في النهاية', 'Wat je oplevert')}<ul class="outs">${GOAL.out.map(o => `<li><b>${o[0]}</b><span class="ar" lang="ar" dir="rtl">${o[1]}</span><span class="nl" lang="nl">${o[2]}</span></li>`).join('')}</ul></section>
-      <section>${h2('The route', 'خطة الدورة', 'Leerroute')}${MODULES.map(m => `<div class="mod ${m.l ? '' : 'soon'}"><div class="mh"><b class="mid">${m.id}</b><div><h3>${m.en}</h3><span class="ar" lang="ar" dir="rtl">${m.ar}</span><span class="nl" lang="nl">${m.nl}</span></div></div>${ar(m.goal, 'dim')}
-        ${m.l ? `<ol class="ll">${m.l.map(i => `<li><a href="#/${i}"><b>${++c}</b><span>${LESSONS[i].t[0]}<span class="ar" lang="ar" dir="rtl">${LESSONS[i].t[1]}</span></span><em>${S.done[i] ? '✓ Finished' : pct(i) ? pct(i) + '%' : 'Open'}</em></a></li>`).join('')}</ol>` : `<p class="pl0">${m.p.join(' · ')}</p><p class="tagp">In preparation <span class="ar" lang="ar" dir="rtl">قيد الإعداد</span></p>`}</div>`).join('')}</section>`;
+    const i = S.i0 || 0, d = S.done.l0;
+    return `<div class="hm" lang="ar" dir="rtl"><h1>تعلّم ريفيت من الصفر</h1><p class="wt">لا تحتاج إلى أي معرفة سابقة. تتعلم ضغطة واحدة في كل مرة.</p>
+      <ol class="how"><li><b>1</b><div><strong>انظر</strong>صورة لشاشة ريفيت تريك أين تضغط.</div></li><li><b>2</b><div><strong>جرّب هنا</strong>اضغط على المكان نفسه داخل التطبيق.</div></li><li><b>3</b><div><strong>افعلها في ريفيت</strong>كرّر الضغطة نفسها في البرنامج على حاسوبك.</div></li></ol>
+      <section class="one"><h2>الدرس 1: ارسم أول دكت لك</h2><p>من فتح البرنامج إلى دكت مجسّم محفوظ على حاسوبك. ${Start.count} خطوة صغيرة، نحو 20 إلى 30 دقيقة.</p><p class="dim">افتح التطبيق على الهاتف وريفيت أمامك على الحاسوب، أو ضع النافذتين جنباً إلى جنب.</p><a class="bt" href="#/start">${d ? 'راجع الدرس' : i ? `أكمل من الخطوة ${Math.min(i + 1, Start.count)}` : 'ابدأ الآن'}</a>${d ? '<p class="now"><b>✓ أنهيت هذا الدرس</b></p>' : ''}</section>
+      <section><h2>ماذا بعد ذلك؟</h2><p>الدروس التالية تُكتب بالطريقة نفسها، وبهذا الترتيب:</p><ol class="nx">${['تجهيز المشروع: الوحدات والطوابق', 'وضع مخطط البيت تحت رسمك', 'تهوية البيت كاملة', 'التدفئة والمضخة الحرارية', 'المياه والصرف الصحي', 'لوحات البيت وتسليمه: أول مشروع لك', 'مبنى مكاتب: تكييف وسباكة ورشاشات', 'العمل في شركة هولندية والمقابلة'].map(x => `<li>${x}</li>`).join('')}</ol></section>
+      <details class="old"><summary>مرجع مفصّل (للمراجعة لاحقاً، ليس للبداية)</summary><ul>${IDS.map(k => `<li><a href="#/${k}">${LESSONS[k].t[1]}</a></li>`).join('')}</ul></details></div>`;
   };
 
   const lesson = id => {
     const L = LESSONS[id], i = IDS.indexOf(id), nx = IDS[i + 1]; S.last = id; save();
-    return `<nav class="crumb"><a href="#/">All lessons</a> / Lesson ${i + 1}</nav><h1>${L.t[0]}</h1><p class="ar h1a" lang="ar" dir="rtl">${L.t[1]}</p>${nl(L.t[2])}<p class="dim">About ${L.min} minutes, with Revit open</p><div class="bar" aria-hidden="true"><i style="width:${pct(id)}%"></i></div>
+    return `<nav class="crumb"><a href="#/">All lessons</a> / Reference ${i + 1}</nav><h1>${L.t[0]}</h1><p class="ar h1a" lang="ar" dir="rtl">${L.t[1]}</p>${nl(L.t[2])}<p class="dim">About ${L.min} minutes, with Revit open</p><div class="bar" aria-hidden="true"><i style="width:${pct(id)}%"></i></div>
       <section class="goal">${h2('Goal', 'هدف الدرس', 'Doel')}${ar(L.goal)}<h3>Where this leads <span class="ar" lang="ar" dir="rtl">لماذا يهم في النهاية</span></h3>${ar(L.end)}<h3>On the job in the Netherlands <span class="ar" lang="ar" dir="rtl">في العمل</span></h3>${ar(L.job)}</section>
       <section>${h2('You need', 'ما تحتاجه', 'Benodigdheden')}<ul class="need">${L.need.map(x => `<li lang="ar" dir="rtl">${rich(x)}</li>`).join('')}</ul>${L.files ? `<div class="dls">${L.files.map(file).join('')}</div>` : ''}</section>
       <section>${h2('Steps', 'الخطوات', 'Stappen')}<p class="dim">Tick each step when it works on your screen.</p><ol class="steps">${L.steps.map((s, j) => `<li>${check(`${id}.s${j}`, `<b class="no">${j + 1}</b>${esc(s.en)}`, 'sh')}<div class="sb">${ar(s.ar)}${s.rb ? ribbon(s.rb) : ''}${s.fig ? FIG[s.fig]() : ''}${s.tip ? `<div class="tip">${ar(s.tip)}</div>` : ''}${s.nl ? nl(s.nl) : ''}</div></li>`).join('')}</ol></section>
@@ -74,9 +74,10 @@
   const paint = () => { document.body.classList.toggle('no-ar', !S.ar); document.body.classList.toggle('no-nl', !S.nl); $$('[data-lg]').forEach(b => b.setAttribute('aria-pressed', !!S[b.dataset.lg])); };
   const go = () => {
     const r = location.hash.replace(/^#\/?/, '') || 'home', L = LESSONS[r];
-    app.innerHTML = L ? lesson(r) : r === 'tools' ? tools() : r === 'files' ? files() : home();
+    app.innerHTML = L ? lesson(r) : r === 'tools' ? tools() : r === 'files' ? files() : r === 'start' ? '<div id="st" lang="ar" dir="rtl"></div>' : home();
+    if (r === 'start') Start.run($('#st'), S, save, rich);
     if (L) quiz(r); if (r === 'tools') { calc(); find(); }
-    $$('header nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.p === (L ? 'home' : r))); document.title = (L ? L.t[0] + ' – ' : '') + 'Giwan Revit'; scrollTo(0, 0); paint();
+    $('.lg').hidden = !L; $$('header nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.p === (L || r === 'start' ? 'home' : r))); document.title = (L ? L.t[0] + ' – ' : '') + 'Giwan Revit'; scrollTo(0, 0); paint();
   };
   document.addEventListener('click', e => { const b = e.target.closest('[data-lg]'); if (b) { S[b.dataset.lg] = S[b.dataset.lg] ? 0 : 1; save(); paint(); } });
   document.addEventListener('change', e => { const k = e.target.dataset.k; if (k) { S.chk[k] = e.target.checked ? 1 : 0; save(); const b = $('.bar i'); if (b) b.style.width = pct(k.split('.')[0]) + '%'; } });
