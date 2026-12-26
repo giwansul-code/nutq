@@ -1,4 +1,11 @@
 /* الصوت — recorded voices, with slow motion and playback of single syllables. */
+/* سرعة الصوت — one speed for every voice, kept per person and shared by the English and the Dutch section */
+const Rate = {
+  ALL: [1.5, 1, .9, .8, .7, .6], mem: {}, get key() { return 'nutq-rate-u' + Users.cur; },
+  get v() { let x = this.mem[this.key]; if (x == null) { try { x = +localStorage.getItem(this.key); } catch { /* storage closed */ } x = this.mem[this.key] = this.ALL.includes(x) ? x : 1; } return x; },
+  set v(x) { this.mem[this.key] = x; try { localStorage.setItem(this.key, x); } catch { /* storage closed */ } },
+  get slow() { const s = S.set.slow || .7; return this.v > s ? s : Math.max(.5, Math.round(this.v * 10 - 1) / 10); }   // the slow button is always slower than the chosen speed
+};
 const Snd = (() => {
   let ctx = null, cur = null, idx = null; const packs = new Map(), bufs = new Map();
   const DELAY = 1105 / 24000;                                                     // silence that MP3 adds in front
@@ -40,7 +47,7 @@ const Snd = (() => {
     return o.subarray(0, n);
   }
   function part(buf, from, to, speed) { // cut + optional stretch + soft edges → AudioBuffer
-    const sr = buf.sampleRate, a = Math.max(0, Math.floor(from * sr)), z = Math.min(buf.length, Math.ceil(to * sr)); let x = buf.getChannelData(0).slice(a, z); if (speed && speed < .97) x = stretch(x, sr, speed); else x = Float32Array.from(x);
+    const sr = buf.sampleRate, a = Math.max(0, Math.floor(from * sr)), z = Math.min(buf.length, Math.ceil(to * sr)); let x = buf.getChannelData(0).slice(a, z); if (speed && Math.abs(speed - 1) > .03) x = stretch(x, sr, speed); else x = Float32Array.from(x);
     const f = Math.min(Math.round(sr * .012), x.length >> 2); for (let i = 0; i < f; i++) { x[i] *= i / f; x[x.length - 1 - i] *= i / f; } const o = ctx.createBuffer(1, Math.max(1, x.length), sr); o.getChannelData(0).set(x); return o;
   }
   function stop() { if (cur) { const c = cur; cur = null; clearTimeout(c.tm); try { c.src && c.src.stop(); } catch { /* already ended */ } cancelAnimationFrame(c.raf); c.end && c.end(false); } if (window.speechSynthesis) speechSynthesis.cancel(); document.documentElement.classList.remove('speaking'); }
@@ -56,21 +63,21 @@ const Snd = (() => {
   }
   // --- public: play a recorded text. o: {slow, speed, onMark, syl:[from,to) phones}
   async function play(v, t, o = {}) {
-    const my = ++seq; const speed = o.speed || (o.slow ? (S.set.slow || .7) : 1); let k = null;
+    const my = ++seq; const speed = o.speed ? Math.min(o.speed, Rate.v) : o.slow ? Rate.slow : Rate.v; let k = null;
     try { k = await clip(v, t, o.raw); } catch (x) { console.warn('audio', x); }
     if (my !== seq) return false; if (!k) return say(t, o);
     let a = k.b.length ? k.b[0][0] : 0, z = k.buf.duration;                             // the recording really begins at its first sound
     if (o.syl && k.b.length > 1) { if (o.syl[0] > 0) a = k.b[o.syl[0]][0] - .012; z = o.syl[1] >= k.b.length ? k.buf.duration : k.b[o.syl[1] - 1][1] + .012; }
     if (o.word != null && k.b[o.word]) { a = Math.max(a, k.b[o.word][0] - .03); z = k.b[o.word][1] + .05; }
-    const buf = speed < .97 || a > .004 || z < k.buf.duration ? part(k.buf, a, z, speed) : k.buf; return run(buf, { ...o, marks: k.b, from: a, speed });
+    const buf = Math.abs(speed - 1) > .03 || a > .004 || z < k.buf.duration ? part(k.buf, a, z, speed) : k.buf; return run(buf, { ...o, marks: k.b, from: a, speed });
   }
   let seq = 0;
   // --- anything that was not recorded: Claude's voice or the browser's own voice
   let voices = []; const load = () => { voices = window.speechSynthesis ? speechSynthesis.getVoices().filter(v => /^en[-_]/i.test(v.lang)) : []; }; if (window.speechSynthesis) { load(); speechSynthesis.addEventListener?.('voiceschanged', load); }
   async function say(t, o = {}) {
-    const my = ++seq; stop(); if (Cloud.tts) { try { document.documentElement.classList.add('speaking'); await Cloud.tts.speak(t, { voice: 'buttery', rate: o.slow ? .75 : 1, language: 'en' }); return true; } catch (x) { if (x && x.code === 'not_granted') Cloud.tts = null; } finally { document.documentElement.classList.remove('speaking'); } }
+    const my = ++seq; stop(); if (Cloud.tts) { try { document.documentElement.classList.add('speaking'); await Cloud.tts.speak(t, { voice: 'buttery', rate: o.slow ? Rate.slow : Rate.v, language: 'en' }); return true; } catch (x) { if (x && x.code === 'not_granted') Cloud.tts = null; } finally { document.documentElement.classList.remove('speaking'); } }
     if (my !== seq || !window.speechSynthesis) return false; const uk = o.uk ?? S.set.accent === 'uk'; load(); const v = voices.find(x => (uk ? /GB/ : /US/).test(x.lang) && /natural|google|samantha|enhanced|premium/i.test(x.name)) || voices.find(x => (uk ? /GB/ : /US/).test(x.lang)) || voices[0];
-    return new Promise(done => { const u = new SpeechSynthesisUtterance(t); if (v) u.voice = v; u.lang = v ? v.lang : uk ? 'en-GB' : 'en-US'; u.rate = o.slow ? .65 : .95; const fin = ok => { clearTimeout(tm); document.documentElement.classList.remove('speaking'); o.onMark && o.onMark(-1); done(ok); }; const tm = setTimeout(() => fin(false), 2500 + t.length * 160); u.onstart = () => document.documentElement.classList.add('speaking'); u.onend = () => fin(true); u.onerror = () => fin(false); if (o.onMark) { const st = [...t.matchAll(/\S+/g)].map(m => m.index); u.onboundary = e => { if (e.name && e.name !== 'word') return; let k = 0; while (k + 1 < st.length && st[k + 1] <= e.charIndex) k++; o.onMark(k); }; } speechSynthesis.speak(u); });
+    return new Promise(done => { const u = new SpeechSynthesisUtterance(t); if (v) u.voice = v; u.lang = v ? v.lang : uk ? 'en-GB' : 'en-US'; u.rate = .95 * (o.slow ? Rate.slow : Rate.v); const fin = ok => { clearTimeout(tm); document.documentElement.classList.remove('speaking'); o.onMark && o.onMark(-1); done(ok); }; const tm = setTimeout(() => fin(false), 2500 + t.length * 160 / Math.min(1, Rate.v)); u.onstart = () => document.documentElement.classList.add('speaking'); u.onend = () => fin(true); u.onerror = () => fin(false); if (o.onMark) { const st = [...t.matchAll(/\S+/g)].map(m => m.index); u.onboundary = e => { if (e.name && e.name !== 'word') return; let k = 0; while (k + 1 < st.length && st[k + 1] <= e.charIndex) k++; o.onMark(k); }; } speechSynthesis.speak(u); });
   }
   const mine = (x, sr) => { const c = ac(), b = c.createBuffer(1, x.length, sr); let p = .01; for (const v of x) p = Math.max(p, Math.abs(v)); const d = b.getChannelData(0); for (let i = 0; i < x.length; i++) d[i] = x[i] * Math.min(12, .7 / p); return run(b); };
   // --- tiny sound effects made on the spot

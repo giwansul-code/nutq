@@ -8,7 +8,7 @@ const Drill = {
     return new Promise(done => {
       const I = wordInfo(raw), { w, ph, A } = I, sil = silentOf(w, ph), prons = pronsOf(w, ph), S0 = A.syl;
       let steps = [], at = 0, miss = 0, tries = 0, last = null, live = true, won = false, passed = false, playing = 0;
-      const d = Pan.open(`<div class="pan-h">${rb('close', 'x', 'إغلاق')}<h2>${o.title || 'تدريب على اللفظ'}</h2>${o.count ? `<span class="pill onteal">${o.count}</span>` : ''}</div>
+      const d = Pan.open(`<div class="pan-h">${rb('close', 'x', 'إغلاق')}<h2>${o.title || 'تدريب على اللفظ'}</h2>${o.count ? `<span class="pill onteal">${o.count}</span>` : ''}${SPB()}</div>
 <div class="scroll pan-b" data-word="${esc(w)}"><div id="drW">${sylRow(A)}</div><p class="dr-m"><span lang="nl" dir="ltr">${esc(A.ipa)}</span> · <span class="ar1">${esc(S0.map(s => s.ar).join('-'))}</span></p>${I.ar ? `<p class="dr-m faint">${esc(I.ar)}</p>` : ''}<ol class="pcs" id="drP"></ol><div id="drB" aria-live="polite"></div></div>
 <div class="dock"><div class="trio"><div class="side">${rb('drPlay', 'speaker-high', 'استماع')}استماع</div>${micHTML('تكرار المقطع')}<div class="side">${rb('drSlow', 'waveform', 'ببطء')}ببطء</div></div><div id="drN" class="drn"></div></div>`, { cls: 'teal', onClose() { live = false; done({ ok: won, tries, w, quit: !won && !passed }); } });
       const box = $('#drB', d), mb = $('.mic', d), nx = $('#drN', d), pcs = $('#drP', d);

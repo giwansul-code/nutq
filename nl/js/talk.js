@@ -33,7 +33,7 @@ const Talk = (() => {
 
   // ---- the screen
   function frame(root) {
-    root.innerHTML = `<div class="tk-h">${rb('tkOut', 'x', 'خروج')}<div class="bar" role="progressbar" aria-label="التقدّم"><i></i></div><span class="dim" id="tkN" dir="ltr"></span><button type="button" class="rb ab eb" data-a="gEn" aria-pressed="${!!S.set.en}" aria-label="إظهار الترجمة الإنكليزية دائماً" title="إظهار الترجمة الإنكليزية دائماً" lang="en">E</button><button type="button" class="rb ab" data-a="tkTr" aria-pressed="${!!S.set.tr}" aria-label="إظهار الترجمة العربية دائماً" title="إظهار الترجمة دائماً">ع</button></div>
+    root.innerHTML = `<div class="tk-h">${rb('tkOut', 'x', 'خروج')}<div class="bar" role="progressbar" aria-label="التقدّم"><i></i></div><span class="dim" id="tkN" dir="ltr"></span><button type="button" class="rb ab eb" data-a="gEn" aria-pressed="${!!S.set.en}" aria-label="إظهار الترجمة الإنكليزية دائماً" title="إظهار الترجمة الإنكليزية دائماً" lang="en">E</button><button type="button" class="rb ab" data-a="tkTr" aria-pressed="${!!S.set.tr}" aria-label="إظهار الترجمة العربية دائماً" title="إظهار الترجمة دائماً">ع</button>${SPB()}</div>
 <div class="stage">${Emma.wide(D)}</div><div class="scroll"><div class="cards"></div></div><div class="dock"></div>`;
     box = root; cards = $('.cards', root); dock = $('.dock', root); stage = $('.stage', root);
     Act.tkOut = () => Nav.back(); Act.tkTr = el => { S.set.tr = !S.set.tr; el.setAttribute('aria-pressed', S.set.tr); Store.save(); $$('.say', cards).forEach(c => { if ($('.ar', c)) c.classList.toggle('open', S.set.tr); }); toast(S.set.tr ? 'الترجمة ظاهرة دائماً' : 'الترجمة مخفية. زر ع يظهرها عند الحاجة'); };

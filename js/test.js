@@ -32,7 +32,7 @@ const Test = {
   done(root) { const t = S.test; t.part++; t.n = 0; delete t.pas; Store.flush(); this.part(root); },
   th() { const A = S.test.A, all = Object.values(A).flat(); return all.length ? Rasch.est(all) : -1; },
   lvNow() { return Rasch.level(this.th()); },
-  shell(root, body, dock = '') { const t = S.test, q = PARTS[t.part][3], my = Test.my = (Test.my || 0) + 1; root.innerHTML = `<div class="tk-h">${rb('back', 'x', 'التوقف والإكمال لاحقاً')}<div class="bar"><i style="width:${100 * (t.part + t.n / q) / PARTS.length}%"></i></div><span class="dim" dir="ltr">${t.n + 1}/${q}</span></div><div class="scroll pg">${body}</div><div class="dock">${dock}</div>`; return () => my === Test.my && $('.tk-h', root); },
+  shell(root, body, dock = '') { const t = S.test, q = PARTS[t.part][3], my = Test.my = (Test.my || 0) + 1; root.innerHTML = `<div class="tk-h">${rb('back', 'x', 'التوقف والإكمال لاحقاً')}<div class="bar"><i style="width:${100 * (t.part + t.n / q) / PARTS.length}%"></i></div><span class="dim" dir="ltr">${t.n + 1}/${q}</span>${SPB()}</div><div class="scroll pg">${body}</div><div class="dock">${dock}</div>`; return () => my === Test.my && $('.tk-h', root); },
   run(root) { const t = S.test, [k, , , q] = PARTS[t.part]; if (t.n >= q) return this.done(root); const nx = () => { t.n++; Store.flush(); Voice.stop(); this.run(root); }; if (k === 'w') return this.write(root, nx); if (k === 'p') return this.pron(root, nx); if (k === 's') return this.speak(root, nx); if (k === 'c') return this.passage(root, nx); this.item(root, k === 'gv' ? 'gvggvgvggvgvggvg'[t.n] : k, nx); },
   // one question that fits the ability shown so far
   item(root, k, nx) {
