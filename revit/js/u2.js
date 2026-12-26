@@ -1,30 +1,12 @@
-/* The course: units, and for every finished lesson a theory sheet (printed to PDF) and one practice page.
-   Facts about Revit follow the Autodesk Revit 2020 help; pictures from it are used under CC BY-NC-SA 3.0. */
+/* Unit 2: setting up the project */
 (() => {
-  const src = p => (window.INLINE && INLINE[p]) || p;
-  const cap = (t, own) => `<figcaption>${t} <small>${own ? 'رسم توضيحي' : 'صورة: © Autodesk, CC BY-NC-SA 3.0'}</small></figcaption>`;
-  /* a cut-out of Autodesk's Revit 2020 window, with the place to click marked */
-  const shot = (x, y, w, h, marks, t) => `<figure><svg class="shot" viewBox="${x} ${y} ${w} ${h}" role="img" aria-label="${t.replace(/<[^>]+>/g, '')}" direction="ltr"><image href="${src('img/ui.png')}" width="1337" height="1125"/>${marks.map(m => `<rect class="mk" x="${m[0]}" y="${m[1]}" width="${m[2]}" height="${m[3]}" rx="3" style="stroke-width:${w / 260}"/>`).join('')}</svg>${cap(t + '<br>المكان المطلوب محاط بالأحمر.')}</figure>`;
-  const pic = (f, t) => `<figure><img src="${src('img/' + f)}" alt="${t}">${cap(t)}</figure>`;
-  const dlg = (title, body, t) => `<figure><div class="dlg" dir="ltr" lang="en"><div class="dt">${title}</div>${body}</div>${cap(t, 1)}</figure>`;
+  const { cap, shot, pic, dlg, H } = KIT;
   const plan = (k, t, over = '', box = `-900 -900 ${HOUSE.w + 1800} ${HOUSE.d + 1800}`) => `<figure><svg class="plan" viewBox="${box}" role="img" aria-label="${t}" direction="ltr"><g class="pl">${HOUSE.plans[k]}</g>${over}</svg>${cap(t, 1)}</figure>`;
   const Y = v => HOUSE.d - v, dim = `<path class="dm" d="M150 ${Y(7900)}H5550M150 ${Y(8050)}V${Y(7750)}M5550 ${Y(8050)}V${Y(7750)}"/><text class="dmt" x="2850" y="${Y(8000)}">5400</text>`;
   const zero = `<path class="zr" d="M-450 ${Y(0)}H450M0 ${Y(-450)}V${Y(450)}"/><circle class="zr" cx="0" cy="${Y(0)}" r="170"/><text class="zt" x="650" y="${Y(-620)}">0,0</text>`;
 
-  window.UNITS = [
-    ['الأساسيات', 'تتحكم بالبرنامج بثقة', ['واجهة ريفيت', 'التنقل والاختيار', 'العائلة والنوع والنسخة', 'أدوات التعديل']],
-    ['تجهيز المشروع', 'ملف عمل صحيح تبني عليه', ['إنشاء المشروع والوحدات', '22', 'الطوابق والمناسيب', 'إعداد المناظر']],
-    ['تهوية المنزل', 'شبكة تهوية كاملة ومحسوبة', ['الغرف وكمية الهواء', 'مخارج الهواء', 'جهاز WTW', 'رسم الدكت', 'المقاسات والفحص']],
-    ['التدفئة', 'مضخة حرارية وتدفئة أرضية', ['فقد الحرارة', 'المضخة الحرارية', 'الأنابيب والعزل', 'التدفئة الأرضية']],
-    ['المياه والصرف', 'شبكات صحية بميول صحيحة', ['الأجهزة الصحية', 'المياه الباردة والساخنة', 'الصرف والميول', 'مياه الأمطار']],
-    ['المخططات والتسليم', 'المشروع الأول في ملف أعمالك', ['الأبعاد والملصقات', 'المقاطع', 'الجداول', 'اللوحات وPDF وIFC']],
-    ['مبنى مكاتب', 'المشروع الثاني في ملف أعمالك', ['وحدة مناولة الهواء', 'الدكت المستطيل', 'التبريد', 'بكرات الحريق والرشاشات', 'كشف التعارضات']],
-    ['سوق العمل في هولندا', 'جاهز للتقديم', ['العمل الجماعي وNLRS', 'Stabicad', 'ملف الأعمال', 'المقابلة']]
-  ];
-
-  const H = 'https://help.autodesk.com/cloudhelp/2020/ENU/';
-  window.COURSE = { 22: {
-    no: '2.2', t: 'ربط مخطط البيت المعماري', nl: 'Bouwkundige tekening koppelen', en: 'Link the architectural plan', pdf: 'pdf/2-2-theorie.pdf', ppdf: 'pdf/2-2-praktijk.pdf', time: '30 إلى 45 دقيقة',
+  COURSE.l22 = {
+    no: '2.2', t: 'ربط مخطط البيت المعماري', nl: 'Bouwkundige tekening koppelen', en: 'Link the architectural plan', time: '30 إلى 45 دقيقة',
     task: 'ضع مخطط البيت داخل ملف ريفيت، في مكانه الصحيح وبمقاسه الصحيح، ليصبح الخلفية التي ترسم فوقها التهوية والأنابيب.',
     result: () => plan('00', 'النتيجة: مخطط الطابق الأرضي داخل ريفيت، وعرضه الداخلي 5400 مم', dim),
 
@@ -60,14 +42,14 @@
         ['أنشئ مشروعاً جديداً', 'شغّل Revit 2020. في الشاشة الأولى، تحت كلمة `Models`، اضغط `New`.', 'تفتح نافذة صغيرة عنوانها `New Project`.', 'لا ترى الشاشة الأولى؟ اضغط `File` ثم `New` ثم `Project`.'],
         ['اختر القالب الميكانيكي', 'من قائمة `Template file` اختر `Mechanical Template`. اترك الاختيار على `Project` واضغط `OK`.', 'تفتح شاشة العمل، وفيها مساحة رسم فارغة.', 'القالب غير موجود؟ اضغط `Browse` وابحث داخل مجلد القوالب عن ملف اسمه قريب من `Mechanical-Default_Metric.rte`.', () => dlg('New Project', '<p>Template file</p><p><span class="fd hot">Mechanical Template ▾</span> <span class="bn">Browse...</span></p><p>Create new &nbsp; ◉ Project &nbsp; ○ Project template</p><p class="rt"><span class="bn hot">OK</span> <span class="bn">Cancel</span></p>', 'نافذة New Project')],
         ['اضبط الوحدة على المليمتر', 'اكتب `UN` على لوحة المفاتيح. في النافذة، أمام `Length`، اضغط الزر الطويل واختر `Millimeters`، ثم `OK` ثم `OK`.', 'أمام `Length` رقم مكتوب بالمليمتر، بلا علامات قدم أو بوصة.', 'افعل هذا حتى لو بدا كل شيء صحيحاً، لأن بعض نسخ القالب تبدأ بالقدم والبوصة.', () => dlg('Project Units', '<p>Discipline <span class="fd">Common ▾</span></p><table><tr><td>Length</td><td><span class="fd hot">1235 [mm]</span></td></tr><tr><td>Area</td><td><span class="fd">1234.57 [m²]</span></td></tr></table><p class="rt"><span class="bn hot">OK</span></p>', 'نافذة Project Units. الأرقام أمثلة فقط')],
-        ['احفظ المشروع', 'اضغط أيقونة الحفظ في أعلى الشاشة، أو `Ctrl+S`. اختر المجلد `C:\\Revit\\Rijtjeswoning` واكتب الاسم `RTW-W-model` ثم اضغط `Save`.', 'يظهر الاسم `RTW-W-model` في أعلى الشاشة.', '', () => shot(78, 296, 640, 60, [[159, 301, 24, 25]], 'أيقونة الحفظ في شريط الوصول السريع')]
+        ['احفظ المشروع', 'اضغط أيقونة الحفظ في أعلى الشاشة، أو `Ctrl+S`. اختر المجلد `C:\\Revit\\Rijtjeswoning` واكتب الاسم `RTW-W-model` ثم اضغط `Save`.', 'يظهر الاسم `RTW-W-model` في أعلى الشاشة.', '', () => shot('ui', [78, 296, 640, 60], [[159, 301, 24, 25]], 'أيقونة الحفظ في شريط الوصول السريع')]
       ]],
       ['ب', 'اربط مخطط الطابق الأرضي', [
-        ['افتح منظر الطابق الأرضي', 'في نافذة `Project Browser` على اليسار، انقر نقرتين على `1 - Mech`. تجده تحت `Mechanical` ثم `HVAC` ثم `Floor Plans`.', 'يصبح الاسم بخط غامق، ويظهر تبويب باسمه فوق مساحة الرسم.', 'النافذة مختفية؟ اضغط `View` ثم `User Interface` وفعّل `Project Browser`.', () => shot(78, 745, 260, 250, [[138, 801, 62, 18]], 'نافذة Project Browser. في هذا المثال اسم المنظر <bdi>Level 1</bdi>، وعندك <bdi dir="ltr">1 - Mech</bdi>')],
-        ['افتح تبويب Insert', 'في أعلى الشاشة اضغط `Insert`. فيه كل ما ندخله إلى المشروع من ملفات خارجية.', 'تتغير الأزرار، ويظهر في اليسار قسم اسمه `Link`.', '', () => shot(74, 43, 1205, 128, [[390, 48, 42, 22]], 'مكان تبويب Insert في الشريط')],
-        ['اضغط Link CAD', 'في قسم `Link` اضغط الزر `Link CAD`. انتبه: يوجد زر آخر اسمه `Import CAD` في قسم مجاور، ولا نريده.', 'تفتح نافذة لاختيار الملف، وفي أسفلها خيارات.', '', () => dlg('Insert', '<p><span class="bn">Link Revit</span> <span class="bn">Link IFC</span> <span class="bn hot">Link CAD</span> <span class="bn">Manage Links</span></p><p class="mu">Link</p>', 'أهم الأزرار في قسم Link')],
+        ['افتح منظر الطابق الأرضي', 'في نافذة `Project Browser` على اليسار، انقر نقرتين على `1 - Mech`. تجده تحت `Mechanical` ثم `HVAC` ثم `Floor Plans`.', 'يصبح الاسم بخط غامق، ويظهر تبويب باسمه فوق مساحة الرسم.', 'النافذة مختفية؟ اضغط `View` ثم `User Interface` وفعّل `Project Browser`.', () => shot('ui', [78, 745, 260, 250], [[138, 801, 62, 18]], 'نافذة Project Browser. في هذا المثال اسم المنظر <bdi>Level 1</bdi>، وعندك <bdi dir="ltr">1 - Mech</bdi>')],
+        ['افتح تبويب Insert', 'في أعلى الشاشة اضغط `Insert`. فيه كل ما ندخله إلى المشروع من ملفات خارجية.', 'تتغير الأزرار، ويظهر في اليسار قسم اسمه `Link`.', '', () => shot('rib-insert', [0, 0, 943, 116], [[308, 0, 48, 19]], 'تبويب Insert مفتوحاً')],
+        ['اضغط Link CAD', 'في قسم `Link` اضغط الزر `Link CAD`. انتبه: يوجد زر آخر اسمه `Import CAD` في القسم المجاور، ولا نريده.', 'تفتح نافذة لاختيار الملف، وفي أسفلها خيارات.', '', () => shot('rib-insert', [0, 0, 560, 116], [[137, 24, 34, 68]], 'الزر Link CAD في قسم Link')],
         ['اختر الملف', 'في أسفل النافذة غيّر `Files of type` إلى `DXF Files`. ثم افتح مجلد المشروع واضغط **مرة واحدة** على `RTW-A-00.dxf`. **لا تضغط Open بعد.**', 'يظهر اسم الملف في خانة `File name`.', 'المجلد يبدو فارغاً؟ نوع الملفات ما زال DWG. غيّره إلى DXF.'],
-        ['اضبط الخيارات الخمسة', 'اضبطها كما في الصورة. أهمها اثنان: `Import units` = `millimeter`، و`Positioning` = `Auto - Origin to Origin`.', 'خياراتك تطابق الصورة تماماً.', 'لماذا هذه القيم؟ راجع الفقرات 3 و4 و5 في ملف النظري.', () => dlg('Link CAD Formats', '<table><tr><td>Current view only</td><td><span class="fd hot">☑</span></td></tr><tr><td>Colors</td><td><span class="fd">Black and White ▾</span></td></tr><tr><td>Layers/Levels</td><td><span class="fd">All ▾</span></td></tr><tr><td>Import units</td><td><span class="fd hot">millimeter ▾</span></td></tr><tr><td>Positioning</td><td><span class="fd hot">Auto - Origin to Origin ▾</span></td></tr></table><p class="rt"><span class="bn">Open</span></p>', 'الخيارات في أسفل نافذة Link CAD')],
+        ['اضبط الخيارات الخمسة', 'اضبطها كما في الصورة. أهمها اثنان: `Import units` = `millimeter`، و`Positioning` = `Auto - Origin to Origin`.', 'خياراتك تطابق الصورة تماماً.', 'لماذا هذه القيم؟ راجع الفقرات 3 و4 و5 في الفكرة النظرية.', () => dlg('Link CAD Formats', '<table><tr><td>Current view only</td><td><span class="fd hot">☑</span></td></tr><tr><td>Colors</td><td><span class="fd">Black and White ▾</span></td></tr><tr><td>Layers/Levels</td><td><span class="fd">All ▾</span></td></tr><tr><td>Import units</td><td><span class="fd hot">millimeter ▾</span></td></tr><tr><td>Positioning</td><td><span class="fd hot">Auto - Origin to Origin ▾</span></td></tr></table><p class="rt"><span class="bn">Open</span></p>', 'الخيارات في أسفل نافذة Link CAD')],
         ['اضغط Open', 'اضغط `Open`. ثم اكتب `ZF` على لوحة المفاتيح ليظهر الرسم كاملاً على الشاشة.', 'ترى مخطط الطابق الأرضي: الممر والدرج يساراً، والمطبخ يميناً، وغرفة المعيشة في الأعلى.', 'الشاشة فارغة؟ اكتب `VV`، افتح تبويب `Imported Categories`، وتأكد من وجود علامة أمام `RTW-A-00.dxf`.', () => plan('00', 'هذا ما يجب أن تراه')]
       ]],
       ['ج', 'افحص عملك', [
@@ -88,5 +70,5 @@
       ['قال لك زميلك الهولندي: "Is het nulpunt goed?" عمّ يسأل؟', ['هل نقطة الصفر صحيحة؟', 'هل المقاس صحيح؟', 'هل حفظت الملف؟', 'هل الطابق صحيح؟'], 'nulpunt هي نقطة الصفر المشتركة بين كل الملفات.']
     ],
     src: [['Autodesk Revit 2020: Link a CAD File', H + 'Revit-Model/files/GUID-5A021344-77C9-449B-8428-EA5C8B786E09.htm'], ['Autodesk Revit 2020: About Linking CAD Files', H + 'Revit-Model/files/GUID-B69ED66A-4272-4332-9872-FD802DA1C9E7.htm'], ['Autodesk Revit 2020: Import and Link Options', H + 'Revit-Model/files/GUID-D184A004-D0BF-44D1-9C02-99480B129CAD.htm'], ['Autodesk Revit 2020: Positioning for Imports and Links', H + 'Revit-Model/files/GUID-C922A152-0A30-4E27-BED2-BCE9FF2E5E30.htm'], ['Autodesk Revit 2020: Create a Model', H + 'Revit-GetStarted/files/GUID-3FF8DDB0-A015-4F94-B9DA-1FA96181FCA3.htm'], ['Autodesk Revit 2020: Measure Elements', H + 'Revit-Model/files/GUID-65EA44EC-C777-4C97-8718-5783C3A80B0A.htm'], ['Autodesk Revit 2020: Parts of the User Interface', H + 'Revit-GetStarted/files/GUID-7793667D-5657-4382-9BEC-F7CB6AC8F53E.htm'], ['Autodesk Revit 2020: Set Project Units', H + 'Revit-Customize/files/GUID-3128F39D-34A3-4D09-A5BC-86C8D7300895.htm'], ['digiGO: BIM basis ILS', 'https://digigo.nu/wp-content/uploads/2023/11/BIM_basis_ILS_v1_0_NL.pdf']]
-  } };
+  };
 })();
