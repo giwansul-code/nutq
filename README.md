@@ -14,3 +14,7 @@
 تحكيم اللفظ وتقدير المستوى آليان وقد يخطئان أحياناً.
 
 المصادر والرخص: [credits.html](credits.html) و[LICENSES.txt](LICENSES.txt)
+
+## Giwan Revit
+
+دورة ريفيت 2020 لمهندس الميكانيك في هولندا، في المجلد [revit/](revit/). تعمل مستقلة عن دروس اللغة. ملفات البيت التدريبي يصنعها `revit/tools/build_house.py`.
