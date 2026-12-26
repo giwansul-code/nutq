@@ -50,7 +50,7 @@ const Drill = {
           const L = A.letters[s.a + i], c = L ? w[L[0]] : 'u'; return VOW1[c] || 'AH1';
         });
         const z = p.map(x => x === 'AH0' ? 'AH1' : x.replace(/0$/, '1'));
-        for (const y of [z, q]) if (!r.some(k => k.join() === y.join())) r.push(y);
+        for (const y of [z, q, ...(ph.gb ? [p.map(x => x === 'ER0' ? 'AH0' : x)] : [])]) if (!r.some(k => k.join() === y.join())) r.push(y);
         return r;
       }
       function draw() {

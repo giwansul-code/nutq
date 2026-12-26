@@ -4,8 +4,9 @@ function createPhonetics() {
   const isV = p => /\d$/.test(p), bare = p => p.replace(/\d$/, '');
   const IPA = { AA: 'ɑː', AE: 'æ', AH: 'ʌ', AO: 'ɔː', AW: 'aʊ', AY: 'aɪ', EH: 'e', ER: 'ɜːr', EY: 'eɪ', IH: 'ɪ', IY: 'iː', OW: 'oʊ', OY: 'ɔɪ', UH: 'ʊ', UW: 'uː',
     B: 'b', CH: 'tʃ', D: 'd', DH: 'ð', F: 'f', G: 'ɡ', HH: 'h', JH: 'dʒ', K: 'k', L: 'l', M: 'm', N: 'n', NG: 'ŋ', P: 'p', R: 'r', S: 's', SH: 'ʃ', T: 't', TH: 'θ', V: 'v', W: 'w', Y: 'j', Z: 'z', ZH: 'ʒ' };
-  function ipa1(p, next) {
-    const b = bare(p), s = isV(p) ? p.slice(-1) : '';
+  const GB = { OH: 'ɒ', IA: 'ɪə', EA: 'eə', UA: 'ʊə' }, GBA = { OH: 'ُ', IA: 'ِيَ', EA: 'ِ', UA: 'ُوَ' };
+  function ipa1(p, next, gb) { // gb: undefined = American; '' or one of GB = British
+    const b = bare(p), s = isV(p) ? p.slice(-1) : ''; if (gb) return GB[gb]; if (gb === '') { if (b === 'ER') return s === '0' ? 'ə' : 'ɜː'; if (b === 'OW') return 'əʊ'; }
     if (s === '0') { if (b === 'AH') return 'ə'; if (b === 'ER') return 'ər'; if (b === 'IY') return 'i'; if (b === 'UW') return 'u'; }
     if (next === 'R' && (b === 'AO' || b === 'AA')) return b === 'AO' ? 'ɔː' : 'ɑː';
     return IPA[b] || b.toLowerCase();
@@ -75,16 +76,16 @@ function createPhonetics() {
     for (let k = 1; k < sy.length; k++) if (cutL[k] >= (k + 1 < sy.length ? cutL[k + 1] : n) || /^re?$/i.test(word.slice(cutL[k], k + 1 < sy.length ? cutL[k + 1] : n))) { sy[k - 1] = [sy[k - 1][0], sy[k][1]]; sy.splice(k, 1); cutL.splice(k, 1); k--; } // fire, hour: one chip
     if (sy.length > 1 && cutL[1] === 0) { sy[1] = [0, sy[1][1]]; sy.shift(); cutL.splice(1, 1); }
     const main = Math.max(0, sy.findIndex(([a, b]) => ph.slice(a, b).some(p => /1$/.test(p))));
-    const parts = sy.map(([a, b], k) => { const p = ph.slice(a, b); return { a, b, ph: p, tx: word.slice(cutL[k], k + 1 < sy.length ? cutL[k + 1] : n).replace(/^-|-$/g, ''), ipa: p.map((x, i) => ipa1(x, ph[a + i + 1])).join(''), st: k === main && sy.length > 1 ? 1 : p.some(x => /2$/.test(x)) ? 2 : 0, ar: arabic(p, a === 0) }; });
+    const parts = sy.map(([a, b], k) => { const p = ph.slice(a, b); return { a, b, ph: p, tx: word.slice(cutL[k], k + 1 < sy.length ? cutL[k + 1] : n).replace(/^-|-$/g, ''), ipa: p.map((x, i) => ipa1(x, ph[a + i + 1], ph.gb && ph.gb[a + i])).join(''), st: k === main && sy.length > 1 ? 1 : p.some(x => /2$/.test(x)) ? 2 : 0, ar: arabic(p, ph.gb && ph.gb.slice(a, b)) }; });
     return { word, ph, syl: parts, letters: L, main, ipa: '/' + parts.map(s => (sy.length > 1 && s.st === 1 ? 'ˈ' : s.st === 2 ? 'ˌ' : '') + s.ipa).join(sy.length > 1 ? '.' : '').replace(/\.([ˈˌ])/g, '$1') + '/' };
   }
   // ---- approximate Arabic spelling with vowel signs, one syllable at a time
   const AC = { B: 'ب', CH: 'تش', D: 'د', DH: 'ذ', F: 'ف', G: 'گ', HH: 'هـ', JH: 'ج', K: 'ك', L: 'ل', M: 'م', N: 'ن', NG: 'نگ', P: 'پ', R: 'ر', S: 'س', SH: 'ش', T: 'ت', TH: 'ث', V: 'ڤ', W: 'و', Y: 'ي', Z: 'ز', ZH: 'ژ' };
   const AV = { AA: 'َا', AE: 'َا', AH: 'َ', AO: 'و', AW: 'َاو', AY: 'َاي', EH: 'ِ', ER: 'ِر', EY: 'َي', IH: 'ِ', IY: 'ِي', OW: 'َو', OY: 'ُوي', UH: 'ُ', UW: 'ُو' };
   const A0 = { AA: 'آ', AE: 'آ', AH: 'أَ', AO: 'أو', AW: 'آو', AY: 'آي', EH: 'إِ', ER: 'إِر', EY: 'أَي', IH: 'إِ', IY: 'إِي', OW: 'أَو', OY: 'أُوي', UH: 'أُ', UW: 'أُو' };
-  function arabic(ph) {
+  function arabic(ph, gb) {
     let o = '';
-    ph.forEach((p, i) => { const b = bare(p); if (isV(p)) o += i === 0 ? A0[b] : AV[b]; else { const nx = ph[i + 1]; let c = AC[b] || ''; if (b === 'HH') c = 'ه'; o += c + (nx && isV(nx) ? '' : 'ْ'); } });
+    ph.forEach((p, i) => { const b = bare(p), g = gb && isV(p) ? gb[i] ? GBA[gb[i]] : b === 'ER' ? (/0$/.test(p) ? 'َ' : 'ِ') : '' : ''; if (g) o += i === 0 ? (g[0] === 'ِ' ? 'إ' : 'أ') + g : g; else if (isV(p)) o += i === 0 ? A0[b] : AV[b]; else { const nx = ph[i + 1]; let c = AC[b] || ''; if (b === 'HH') c = 'ه'; o += c + (nx && isV(nx) ? '' : 'ْ'); } });
     return o.replace(/ْ$/, '').replace(/ِرْر/g, 'ِر');
   }
   // reading unknown words: a light letter-to-sound guess so nothing is ever left silent

@@ -11,15 +11,20 @@ const Snd = (() => {
   const hash = s => { let a = 2166136261, b = 5381; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = Math.imul(b, 33) ^ c; } return (a >>> 0).toString(36) + (b >>> 0 & 1023).toString(36); };
   const session = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch { /* only on iOS */ } };
   async function index() { return idx || (idx = await Files.json('audio/index.json')); }
-  const soft = w => (idx && idx.soft || {})[w] || null;                // sounds of this word that the engine doubts even in our own recording
-  async function find(v, t) { const I = await index(); return I.c[hash(v + '|' + t)] || null; }
-  async function pack(k) {
-    const I = await index(), n = I.packs[k]; if (packs.has(n)) { const p = packs.get(n); packs.delete(n); packs.set(n, p); return p; }
+  const soft = w => acc() === 'uk' ? null : (idx && idx.soft || {})[w] || null;                // sounds of this word that the engine doubts even in our own recording
+  // the chosen accent: every speaker has a partner from the other country. raw = exactly this voice
+  const PAIR = { us: {} };
+  const acc = () => 'us', more = {}; const other = a => more[a] || (more[a] = Files.json(`audio/${a}.json`).catch(() => { delete more[a]; return null; }));
+  async function find(v, t, raw) { // → [pack, from, bytes, times, symbols]
+    const I = await index(), at = (X, w) => { const e = X && X.c[hash(w + '|' + t)]; return e ? [X.packs[e[0]], ...e.slice(1)] : null; }, a = acc(), w = !raw && PAIR[a][v]; if (w) { const e = at(await other(a), w) || at(I, w); if (e) return e; } return at(I, v);
+  }
+  async function pack(n) {
+    if (packs.has(n)) { const p = packs.get(n); packs.delete(n); packs.set(n, p); return p; }
     const p = Files.bin('audio/' + n + '.mp3'); packs.set(n, p); p.catch(() => packs.delete(n)); if (packs.size > 14) packs.delete(packs.keys().next().value); return p;
   }
-  async function clip(v, t) { // → {buf, b:[[start,end] seconds], d, ph}
-    const key = v + '|' + t; if (bufs.has(key)) return bufs.get(key);
-    const e = await find(v, t); if (!e) return null; const raw = await pack(e[0]), c = ac(); if (!c) return null;
+  async function clip(v, t, own) { // → {buf, b:[[start,end] seconds], d, ph}
+    const key = (own ? '=' : acc()) + v + '|' + t; if (bufs.has(key)) return bufs.get(key);
+    const e = await find(v, t, own); if (!e) return null; const raw = await pack(e[0]), c = ac(); if (!c) return null;
     const mp3 = raw.slice(e[1], e[1] + e[2]), len = full(new Uint8Array(mp3)), buf = await new Promise((ok, no) => { const r = c.decodeAudioData(mp3, ok, no); if (r && r.catch) r.catch(no); });
     const gone = len - buf.duration, lead = gone > .003 ? Math.max(0, DELAY - gone) : DELAY;       // some browsers already remove that silence
     const b = []; let q = 0; for (let i = 0; i < e[3].length; i += 2) { const s = q + e[3][i], z = s + e[3][i + 1]; b.push([s * .005 + lead, z * .005 + lead]); q = s; }
@@ -52,7 +57,7 @@ const Snd = (() => {
   // --- public: play a recorded text. o: {slow, speed, onMark, syl:[from,to) phones}
   async function play(v, t, o = {}) {
     const my = ++seq; const speed = o.speed || (o.slow ? (S.set.slow || .7) : 1); let k = null;
-    try { k = await clip(v, t); } catch (x) { console.warn('audio', x); }
+    try { k = await clip(v, t, o.raw); } catch (x) { console.warn('audio', x); }
     if (my !== seq) return false; if (!k) return say(t, o);
     let a = k.b.length ? k.b[0][0] : 0, z = k.buf.duration;                             // the recording really begins at its first sound
     if (o.syl && k.b.length > 1) { if (o.syl[0] > 0) a = k.b[o.syl[0]][0] - .012; z = o.syl[1] >= k.b.length ? k.buf.duration : k.b[o.syl[1] - 1][1] + .012; }
@@ -70,5 +75,5 @@ const Snd = (() => {
   const mine = (x, sr) => { const c = ac(), b = c.createBuffer(1, x.length, sr); let p = .01; for (const v of x) p = Math.max(p, Math.abs(v)); const d = b.getChannelData(0); for (let i = 0; i < x.length; i++) d[i] = x[i] * Math.min(12, .7 / p); return run(b); };
   // --- tiny sound effects made on the spot
   function fx(kind) { if (S.set.fx === false) return; const c = ac(); if (!c) return; const N = { good: [[660, 0, .09], [880, .09, .16]], great: [[523, 0, .09], [659, .09, .09], [784, .18, .09], [1047, .27, .24]], bad: [[330, 0, .12], [262, .11, .2]], tap: [[740, 0, .04]], rec: [[880, 0, .07]] }[kind]; if (!N) return; for (const [f, t, d] of N) { const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, c.currentTime + t); g.gain.linearRampToValueAtTime(.12, c.currentTime + t + .012); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + t + d + .08); o.connect(g).connect(c.destination); o.start(c.currentTime + t); o.stop(c.currentTime + t + d + .1); } }
-  return { ac, play, say, soft, stop: () => { seq++; stop(); }, find, clip, mine, fx, session, hash, stretch, has: async (v, t) => !!(await find(v, t)) };
+  return { ac, play, say, soft, stop: () => { seq++; stop(); }, find, clip, mine, fx, session, hash, stretch, has: async (v, t, raw) => !!(await find(v, t, raw)) };
 })();
