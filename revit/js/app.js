@@ -13,11 +13,11 @@
   const check = (k, body, c = '') => `<label class="ck ${c}"><input type="checkbox" data-k="${k}" ${S.chk[k] ? 'checked' : ''}><span>${body}</span></label>`;
 
   const home = () => {
-    const i = S.i0 || 0, d = S.done.l0;
-    return `<div class="hm" lang="ar" dir="rtl"><h1>تعلّم ريفيت من الصفر</h1><p class="wt">لا تحتاج إلى أي معرفة سابقة. تتعلم ضغطة واحدة في كل مرة.</p>
-      <ol class="how"><li><b>1</b><div><strong>انظر</strong>صورة لشاشة ريفيت تريك أين تضغط.</div></li><li><b>2</b><div><strong>جرّب هنا</strong>اضغط على المكان نفسه داخل التطبيق.</div></li><li><b>3</b><div><strong>افعلها في ريفيت</strong>كرّر الضغطة نفسها في البرنامج على حاسوبك.</div></li></ol>
-      <section class="one"><h2>الدرس 1: ارسم أول دكت لك</h2><p>من فتح البرنامج إلى دكت مجسّم محفوظ على حاسوبك. ${Start.count} خطوة صغيرة، نحو 20 إلى 30 دقيقة.</p><p class="dim">افتح التطبيق على الهاتف وريفيت أمامك على الحاسوب، أو ضع النافذتين جنباً إلى جنب.</p><a class="bt" href="#/start">${d ? 'راجع الدرس' : i ? `أكمل من الخطوة ${Math.min(i + 1, Start.count)}` : 'ابدأ الآن'}</a>${d ? '<p class="now"><b>✓ أنهيت هذا الدرس</b></p>' : ''}</section>
-      <section><h2>ماذا بعد ذلك؟</h2><p>الدروس التالية تُكتب بالطريقة نفسها، وبهذا الترتيب:</p><ol class="nx">${['تجهيز المشروع: الوحدات والطوابق', 'وضع مخطط البيت تحت رسمك', 'تهوية البيت كاملة', 'التدفئة والمضخة الحرارية', 'المياه والصرف الصحي', 'لوحات البيت وتسليمه: أول مشروع لك', 'مبنى مكاتب: تكييف وسباكة ورشاشات', 'العمل في شركة هولندية والمقابلة'].map(x => `<li>${x}</li>`).join('')}</ol></section>
+    const G = Start.LES, ids = Object.keys(G), pos = S.pos || {}, cur = ids.find(k => !S.done[G[k].k]) || ids.at(-1), n = G[cur].n, at = pos[cur] || (cur === 'start' && S.i0) || 0;
+    return `<div class="hm" lang="ar" dir="rtl"><h1>تعلّم ريفيت من الصفر</h1><div class="duo"><div><p class="wt">تبني بيتاً هولندياً واحداً، وكل درس يضيف إليه شيئاً. هذا ما وصلت إليه في الدرس ${n}.</p>
+      <a class="bt" href="#/${cur}">${at ? 'أكمل' : 'ابدأ'} الدرس ${n}: ${G[cur].t}</a><p class="dim">ضع التطبيق وريفيت جنباً إلى جنب على الشاشة.</p></div>${Start.story(n)}</div>
+      <section><h2>كيف تتعلم؟</h2><ol class="how"><li><b>1</b><div><strong>افهم لماذا</strong>سطر واحد يربط الخطوة بما قبلها.</div></li><li><b>2</b><div><strong>جرّب هنا</strong>اضغط على المكان داخل التطبيق.</div></li><li><b>3</b><div><strong>افعلها في ريفيت</strong>كرّر الضغطة نفسها على حاسوبك.</div></li></ol></section>
+      <section><h2>الطريق كاملاً</h2><ol class="path">${Start.PATH.map(([id, t, w], j) => { const d = id && S.done[G[id].k]; return `<li class="${id ? '' : 'wait'}"><b>${d ? '✓' : j + 1}</b><div>${id ? `<a href="#/${id}">${t}</a>` : `<strong>${t}</strong>`}<span>${w}</span></div><em>${d ? 'مكتمل' : id ? 'جاهز' : 'قيد الإعداد'}</em></li>`; }).join('')}</ol></section>
       <details class="old"><summary>مرجع مفصّل (للمراجعة لاحقاً، ليس للبداية)</summary><ul>${IDS.map(k => `<li><a href="#/${k}">${LESSONS[k].t[1]}</a></li>`).join('')}</ul></details></div>`;
   };
 
@@ -74,10 +74,10 @@
   const paint = () => { document.body.classList.toggle('no-ar', !S.ar); document.body.classList.toggle('no-nl', !S.nl); $$('[data-lg]').forEach(b => b.setAttribute('aria-pressed', !!S[b.dataset.lg])); };
   const go = () => {
     const r = location.hash.replace(/^#\/?/, '') || 'home', L = LESSONS[r];
-    app.innerHTML = L ? lesson(r) : r === 'tools' ? tools() : r === 'files' ? files() : r === 'start' ? '<div id="st" lang="ar" dir="rtl"></div>' : home();
-    if (r === 'start') Start.run($('#st'), S, save, rich);
+    app.innerHTML = L ? lesson(r) : r === 'tools' ? tools() : r === 'files' ? files() : Start.LES[r] ? '<div id="st" lang="ar" dir="rtl"></div>' : home();
+    if (Start.LES[r]) Start.run(r, $('#st'), S, save, rich);
     if (L) quiz(r); if (r === 'tools') { calc(); find(); }
-    $('.lg').hidden = !L; $$('header nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.p === (L || r === 'start' ? 'home' : r))); document.title = (L ? L.t[0] + ' – ' : '') + 'Giwan Revit'; scrollTo(0, 0); paint();
+    $('.lg').hidden = !L; $$('header nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.p === (L || Start.LES[r] ? 'home' : r))); document.title = (L ? L.t[0] + ' – ' : '') + 'Giwan Revit'; scrollTo(0, 0); paint();
   };
   document.addEventListener('click', e => { const b = e.target.closest('[data-lg]'); if (b) { S[b.dataset.lg] = S[b.dataset.lg] ? 0 : 1; save(); paint(); } });
   document.addEventListener('change', e => { const k = e.target.dataset.k; if (k) { S.chk[k] = e.target.checked ? 1 : 0; save(); const b = $('.bar i'); if (b) b.style.width = pct(k.split('.')[0]) + '%'; } });
