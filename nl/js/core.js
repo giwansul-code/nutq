@@ -70,9 +70,9 @@ const LET = 'A-Za-zÀ-ÖØ-öø-ÿ';
 const bw = t => String(t).trim().replace(/^(de|het|een) (?=\S+$)/i, '');            // de naam → naam
 const artOf = t => { const m = /^(de|het) \S+$/i.exec(String(t).trim()); return m ? m[1].toLowerCase() : ''; };
 const Dict = (() => {
-  let D = null, L = null, G = null, sym = null, raw = null, N = { a: {}, p: {} };
+  let D = null, L = null, G = null, sym = null, raw = null, N = { a: {}, p: {} }, E = { s: {}, w: {} };
   async function init() {
-    const [d, n, lx] = await Promise.all([Files.json('data/dict.json'), Files.json('data/nouns.json'), Files.json('data/lexicon.json')]); D = d; N = n; raw = lx; sym = {}; [...lx.ab].forEach((c, i) => { sym[c] = lx.ph[i]; }); L = new Map(); let i = 0; for (const l of lx.w.split('\n')) { const s = l.indexOf(' '); L.set(l.slice(0, s), [l.slice(s + 1), i++]); }
+    const [d, n, lx, en] = await Promise.all([Files.json('data/dict.json'), Files.json('data/nouns.json'), Files.json('data/lexicon.json'), Files.json('data/en.json').catch(() => null)]); if (en) E = en; D = d; N = n; raw = lx; sym = {}; [...lx.ab].forEach((c, i) => { sym[c] = lx.ph[i]; }); L = new Map(); let i = 0; for (const l of lx.w.split('\n')) { const s = l.indexOf(' '); L.set(l.slice(0, s), [l.slice(s + 1), i++]); }
     G = createGrammar({ known: w => L.has(w) || w in D, art: N.a, pl: N.p, words: () => Object.keys(D).filter(w => !w.includes(' ')), name: w => typeof Caps !== 'undefined' && Caps.m.has(w) });
   }
   const clean = w => w.toLowerCase().replace(/[’‘]/g, "'").replace(/^[^a-zà-öø-ÿ0-9]+(?!s$)|[^a-zà-öø-ÿ0-9]+$/g, '').replace(/^'+(?!s$)/, '');
@@ -84,15 +84,18 @@ const Dict = (() => {
   }
   function parts(w) { for (let i = 3; i <= w.length - 3; i++) { const a = w.slice(0, i), b = w.slice(i), x = D[a] || /s$/.test(a) && D[a.slice(0, -1)]; if (x && D[b] && (N.a[b] || N.p[b])) return `${x.split('،')[0]} + ${D[b].split('،')[0]}`; } return ''; }                 // huisdeur = huis + deur
   function ar(x) { const w = clean(bw(x)); if (!w) return ''; if (D[w]) return D[w]; const l = lemma(w); if (l) return D[l]; if (w.includes('-')) { const p = w.split('-').map(y => D[y] || D[lemma(y) || '']).filter(Boolean); if (p.length) return p.join(' + '); } return parts(w); }
+  // English: the whole line when we have it, otherwise word by word
+  function enW(x) { const w = clean(bw(x)); if (!w) return ''; if (E.w[w]) return E.w[w]; const l = lemma(w); if (l) return E.w[l] || ''; for (let i = 3; i <= w.length - 3; i++) { const a = w.slice(0, i), b = w.slice(i), y = D[a] ? a : /s$/.test(a) && D[a.slice(0, -1)] ? a.slice(0, -1) : ''; if (y && E.w[y] && E.w[b] && (N.a[b] || N.p[b])) return `${E.w[y].split(',')[0]} + ${E.w[b].split(',')[0]}`; } return ''; }
+  function enOf(t) { const k = String(t).trim(); return E.s[k] || E.w[clean(k)] || (/\s/.test(bw(k)) ? '' : enW(k)); }
   // longest known phrases first, then single words
-  function gloss(text) { const t = text.match(/'s(?= )|[A-Za-zÀ-ÖØ-öø-ÿ]+(?:['’-][A-Za-zÀ-ÖØ-öø-ÿ]+)*|\d+|[^\sA-Za-zÀ-ÖØ-öø-ÿ\d]/g) || [], o = []; for (let i = 0; i < t.length;) { let k = Math.min(4, t.length - i), hit = 0; for (; k > 1; k--) { const p = t.slice(i, i + k).join(' ').toLowerCase(); if (D[p]) { o.push([t.slice(i, i + k).join(' '), D[p]]); hit = k; break; } } if (hit) { i += hit; continue; } if (/[a-zà-ÿ]/i.test(t[i])) o.push([t[i], ar(t[i])]); i++; } return o; }
+  function gloss(text, en) { const M = en ? E.w : D, one = en ? enW : ar; const t = text.match(/'s(?= )|[A-Za-zÀ-ÖØ-öø-ÿ]+(?:['’-][A-Za-zÀ-ÖØ-öø-ÿ]+)*|\d+|[^\sA-Za-zÀ-ÖØ-öø-ÿ\d]/g) || [], o = []; for (let i = 0; i < t.length;) { let k = Math.min(4, t.length - i), hit = 0; for (; k > 1; k--) { const p = t.slice(i, i + k).join(' ').toLowerCase(); if (M[p]) { o.push([t.slice(i, i + k).join(' '), M[p]]); hit = k; break; } } if (hit) { i += hit; continue; } if (/[a-zà-ÿ]/i.test(t[i])) o.push([t[i], one(t[i])]); i++; } return o; }
   // Arabic → Dutch: simple reverse search
   const strip = s => s.replace(/[\u064B-\u0652\u0670]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').trim(); let rev = null;
   function fromAr(q) { if (!rev) { rev = []; for (const k in D) for (const p of D[k].split(/[،,؛/()]/)) { const s = strip(p); if (s) rev.push([s, k]); } } const x = strip(q), y = x.replace(/^ال/, ''), r = []; for (const [s, k] of rev) { const v = s === x || s === y || s === 'ي' + y ? 3 : s.replace(/^ال/, '') === y ? 3 : s.split(' ').includes(x) || s.split(' ').includes(y) ? 2 : y.length > 3 && s.includes(y) ? 1 : 0; if (v) r.push([v * 1e6 - (L.get(k) || [0, 30000])[1], k]); } return [...new Map(r.sort((a, b) => b[0] - a[0]).map(z => [z[1], 1])).keys()].slice(0, 12); }
   const flat = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   function search(q) { const w = flat(bw(q.toLowerCase().trim())), o = []; if (!w) return o; for (const k in D) if (flat(k).startsWith(w)) o.push(k); o.sort((a, b) => (a === w ? -1 : b === w ? 1 : (L.get(a) || [0, 4e4])[1] - (L.get(b) || [0, 4e4])[1])); return o.slice(0, 12); }
   const alt = w => { const a = (raw.alt || {})[clean(w)]; return a ? a.split(' ').map(s => [...s].map(c => sym[c])) : null; };       // other correct ways to say it (werken / werke)
-  return { init, ar, ph, alt, clean, lemma, gloss, fromAr, search, art: w => { w = clean(bw(w)); return N.p[w] ? '' : N.a[w] || ''; }, plOf: w => Object.keys(N.p).find(k => N.p[k] === clean(bw(w))) || '', rank: w => (L.get(clean(w)) || [0, 1e6])[1], has: w => L.has(clean(w)) || clean(w) in D, inDict: w => clean(w) in D, get G() { return G; }, get D() { return D; } };
+  return { init, enOf, enW, ar, ph, alt, clean, lemma, gloss, fromAr, search, art: w => { w = clean(bw(w)); return N.p[w] ? '' : N.a[w] || ''; }, plOf: w => Object.keys(N.p).find(k => N.p[k] === clean(bw(w))) || '', rank: w => (L.get(clean(w)) || [0, 1e6])[1], has: w => L.has(clean(w)) || clean(w) in D, inDict: w => clean(w) in D, get G() { return G; }, get D() { return D; } };
 })();
 const silentOf = () => [];                                                             // Dutch letters are nearly always said
 const ukIPA = () => '';

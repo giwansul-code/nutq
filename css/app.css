@@ -153,3 +153,6 @@ ul,ol{list-style:none}h1,h2,h3{font-family:var(--hf);line-height:1.35;text-wrap:
 .lgs{display:grid;gap:12px}.lgs button{display:flex;align-items:center;gap:16px;width:100%;padding:16px;border-radius:22px;background:var(--sf);text-align:start;border:2px solid transparent}.lgs button[aria-current]{border-color:var(--teal)}.lgs button>svg:first-child{width:56px;height:56px;border-radius:50%;flex:none;box-shadow:0 0 0 1.5px rgb(0 0 0/.12)}.lgs span{flex:1;display:grid;gap:2px}.lgs b{font:800 21px/1.4 var(--hf)}.lgs em,.lgs small{font-style:normal;color:var(--mut)}.lgs .i{width:28px;height:28px}
 .wc h2 .art,.art{font-size:.62em;color:var(--mut);font-weight:700}
 @media (max-width:409px){.hd:has(.lgb) h1{font-size:0;min-width:0}}
+
+/* E: English beside the Arabic (Dutch section) */
+.eng{direction:ltr;text-align:left;font:400 16.5px/1.5 var(--ef);color:var(--mut);border-top:1px dashed var(--line);margin-top:8px;padding-top:7px}.eng i{font-style:normal;color:var(--link)}.eng1{direction:ltr;font:400 18px/1.5 var(--ef);color:var(--mut)}.en2{display:block;direction:ltr;text-align:right;font:400 15px/1.4 var(--ef);color:var(--mut)}.open>.say-b .eb[aria-pressed=false]{background:transparent;color:var(--link);box-shadow:inset 0 0 0 2px var(--line)}.eb{padding-bottom:0!important}.hid .eng{visibility:hidden}
